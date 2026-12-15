@@ -14,13 +14,873 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      association_reviewers: {
+        Row: {
+          association_id: string
+          created_at: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          association_id: string
+          created_at?: string
+          profile_id: string
+        }
+        Update: {
+          association_id?: string
+          created_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "association_reviewers_association_id_fkey"
+            columns: ["association_id"]
+            isOneToOne: false
+            referencedRelation: "associations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "association_reviewers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associations: {
+        Row: {
+          created_at: string
+          id: string
+          is_approved: boolean
+          name: string
+          province: string
+          town: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          name: string
+          province?: string
+          town: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          name?: string
+          province?: string
+          town?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_profile_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          entity_id: string | null
+          entity_type: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_profile_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_profile_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookings: {
+        Row: {
+          cash_paid: boolean
+          created_at: string
+          id: string
+          listing_id: string
+          passenger_profile_id: string
+          payment_method: string
+          reference: string
+          response_deadline: string
+          seats: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cash_paid?: boolean
+          created_at?: string
+          id?: string
+          listing_id: string
+          passenger_profile_id: string
+          payment_method: string
+          reference: string
+          response_deadline: string
+          seats: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cash_paid?: boolean
+          created_at?: string
+          id?: string
+          listing_id?: string
+          passenger_profile_id?: string
+          payment_method?: string
+          reference?: string
+          response_deadline?: string
+          seats?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listing_availability"
+            referencedColumns: ["listing_id"]
+          },
+          {
+            foreignKeyName: "bookings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_passenger_profile_id_fkey"
+            columns: ["passenger_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drivers: {
+        Row: {
+          association_id: string
+          consent_accepted_at: string | null
+          created_at: string
+          id_number_masked: string | null
+          operating_licence_number: string | null
+          prdp_number: string | null
+          profile_id: string
+          updated_at: string
+          verification_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          association_id: string
+          consent_accepted_at?: string | null
+          created_at?: string
+          id_number_masked?: string | null
+          operating_licence_number?: string | null
+          prdp_number?: string | null
+          profile_id: string
+          updated_at?: string
+          verification_status?: string
+        }
+        Update: {
+          association_id?: string
+          consent_accepted_at?: string | null
+          created_at?: string
+          id_number_masked?: string | null
+          operating_licence_number?: string | null
+          prdp_number?: string | null
+          profile_id?: string
+          updated_at?: string
+          verification_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drivers_association_id_fkey"
+            columns: ["association_id"]
+            isOneToOne: false
+            referencedRelation: "associations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drivers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listings: {
+        Row: {
+          created_at: string
+          depart_at: string
+          fare: number
+          id: string
+          route_id: string
+          status: string
+          updated_at: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          depart_at: string
+          fare: number
+          id?: string
+          route_id: string
+          status?: string
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          created_at?: string
+          depart_at?: string
+          fare?: number
+          id?: string
+          route_id?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          booking_id: string
+          card_fee: number
+          created_at: string
+          id: string
+          provider: string
+          provider_reference: string | null
+          seat_subtotal: number
+          service_fee: number
+          status: string
+          total_amount: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          card_fee: number
+          created_at?: string
+          id?: string
+          provider?: string
+          provider_reference?: string | null
+          seat_subtotal: number
+          service_fee: number
+          status?: string
+          total_amount: number
+          updated_at?: string
+        }
+        Update: {
+          booking_id?: string
+          card_fee?: number
+          created_at?: string
+          id?: string
+          provider?: string
+          provider_reference?: string | null
+          seat_subtotal?: number
+          service_fee?: number
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          driver_profile_id: string
+          expected_timing: string
+          id: string
+          listing_id: string
+          provider: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          driver_profile_id: string
+          expected_timing?: string
+          id?: string
+          listing_id: string
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          driver_profile_id?: string
+          expected_timing?: string
+          id?: string
+          listing_id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_driver_profile_id_fkey"
+            columns: ["driver_profile_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "payouts_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listing_availability"
+            referencedColumns: ["listing_id"]
+          },
+          {
+            foreignKeyName: "payouts_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          currency: string
+          id: string
+          is_estimate: boolean
+          name: string
+          price: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          currency?: string
+          id?: string
+          is_estimate?: boolean
+          name: string
+          price: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          currency?: string
+          id?: string
+          is_estimate?: boolean
+          name?: string
+          price?: number
+        }
+        Relationships: []
+      }
+      policy_settings: {
+        Row: {
+          description: string
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          description: string
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          description?: string
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      private_profiles: {
+        Row: {
+          created_at: string
+          phone_number: string | null
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          phone_number?: string | null
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          phone_number?: string | null
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          auth_user_id: string | null
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          id: string
+          is_demo: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_user_id?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          display_name: string
+          id?: string
+          is_demo?: boolean
+          updated_at?: string
+        }
+        Update: {
+          auth_user_id?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_demo?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      refunds: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          payment_id: string
+          provider: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          payment_id: string
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          payment_id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refunds_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          booking_id: string
+          comment: string | null
+          created_at: string
+          driver_profile_id: string
+          id: string
+          passenger_profile_id: string
+          rating: number
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          comment?: string | null
+          created_at?: string
+          driver_profile_id: string
+          id?: string
+          passenger_profile_id: string
+          rating: number
+        }
+        Update: {
+          booking_id?: string
+          comment?: string | null
+          created_at?: string
+          driver_profile_id?: string
+          id?: string
+          passenger_profile_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_driver_profile_id_fkey"
+            columns: ["driver_profile_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "reviews_passenger_profile_id_fkey"
+            columns: ["passenger_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      routes: {
+        Row: {
+          approved: boolean
+          association_fare: number
+          association_id: string
+          created_at: string
+          destination: string
+          id: string
+          max_fare: number
+          min_fare: number
+          pickup: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          association_fare: number
+          association_id: string
+          created_at?: string
+          destination: string
+          id?: string
+          max_fare: number
+          min_fare: number
+          pickup: string
+          updated_at?: string
+        }
+        Update: {
+          approved?: boolean
+          association_fare?: number
+          association_id?: string
+          created_at?: string
+          destination?: string
+          id?: string
+          max_fare?: number
+          min_fare?: number
+          pickup?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routes_association_id_fkey"
+            columns: ["association_id"]
+            isOneToOne: false
+            referencedRelation: "associations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_pickups: {
+        Row: {
+          address: string
+          created_at: string
+          id: string
+          label: string
+          latitude: number | null
+          longitude: number | null
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          id?: string
+          label: string
+          latitude?: number | null
+          longitude?: number | null
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          id?: string
+          label?: string
+          latitude?: number | null
+          longitude?: number | null
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_pickups_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          created_at: string
+          current_period_ends_at: string | null
+          driver_profile_id: string
+          grace_period_ends_at: string | null
+          id: string
+          plan_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_period_ends_at?: string | null
+          driver_profile_id: string
+          grace_period_ends_at?: string | null
+          id?: string
+          plan_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_period_ends_at?: string | null
+          driver_profile_id?: string
+          grace_period_ends_at?: string | null
+          id?: string
+          plan_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_driver_profile_id_fkey"
+            columns: ["driver_profile_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vehicles: {
+        Row: {
+          active: boolean
+          created_at: string
+          driver_profile_id: string
+          id: string
+          make: string
+          model: string
+          registration: string
+          seat_capacity: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          driver_profile_id: string
+          id?: string
+          make: string
+          model: string
+          registration: string
+          seat_capacity: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          driver_profile_id?: string
+          id?: string
+          make?: string
+          model?: string
+          registration?: string
+          seat_capacity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicles_driver_profile_id_fkey"
+            columns: ["driver_profile_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      listing_availability: {
+        Row: {
+          association_fare: number | null
+          availability_status: string | null
+          available_seats: number | null
+          depart_at: string | null
+          destination: string | null
+          driver_name: string | null
+          fare: number | null
+          listing_id: string | null
+          listing_status: string | null
+          make: string | null
+          model: string | null
+          pickup: string | null
+          seat_capacity: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      complete_listing_trip: {
+        Args: { p_listing_id: string }
+        Returns: undefined
+      }
+      create_driver_application: {
+        Args: {
+          p_association_id: string
+          p_consent_accepted: boolean
+          p_id_number_masked: string
+          p_operating_licence_number: string
+          p_prdp_number: string
+        }
+        Returns: string
+      }
+      expire_pending_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      has_association_access: {
+        Args: { _association_id: string }
+        Returns: boolean
+      }
+      has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      publish_listing: {
+        Args: {
+          p_depart_at: string
+          p_fare: number
+          p_route_id: string
+          p_vehicle_id: string
+        }
+        Returns: string
+      }
+      request_booking: {
+        Args: {
+          p_listing_id: string
+          p_payment_method: string
+          p_seats: number
+        }
+        Returns: Json
+      }
+      respond_to_booking: {
+        Args: { p_booking_id: string; p_decision: string }
+        Returns: string
+      }
+      review_driver_application: {
+        Args: {
+          p_decision: string
+          p_driver_profile_id: string
+          p_notes?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
