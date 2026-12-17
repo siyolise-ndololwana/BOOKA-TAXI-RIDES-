@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, CarFront, CheckCircle2, Clock3, LoaderCircle, Plus, ShieldCheck, Truck, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,7 +90,7 @@ function DriverPortal() {
   const routeById = useMemo(() => new Map(routes.map((route) => [route.id, route])), [routes]);
   const vehicleById = useMemo(() => new Map(vehicles.map((vehicle) => [vehicle.id, vehicle])), [vehicles]);
 
-  async function submitApplication(event: React.FormEvent<HTMLFormElement>) {
+  async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
     try {
       const { error: rpcError } = await supabase.rpc("create_driver_application", {
@@ -107,7 +107,7 @@ function DriverPortal() {
     finally { setSaving(false); }
   }
 
-  async function addVehicle(event: React.FormEvent<HTMLFormElement>) {
+  async function addVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!userId) return;
     setSaving(true); setError(""); setMessage("");
     try {
@@ -137,7 +137,7 @@ function DriverPortal() {
     finally { setSaving(false); }
   }
 
-  async function publishTrip(event: React.FormEvent<HTMLFormElement>) {
+  async function publishTrip(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
     try {
       const { error: rpcError } = await supabase.rpc("publish_listing", {
