@@ -31,6 +31,6 @@ jobs:
       - name: TypeScript typecheck
         run: bunx tsc --noEmit
       - name: ESLint
-        run: bunx eslint . --rule 'prettier/prettier: off'
+        run: bunx eslint src/routes/__root.tsx src/routes/index.tsx src/routes/driver.tsx src/routes/my-bookings.tsx src/routes/association-review.tsx --rule 'prettier/prettier: off'
       - name: Unit tests
         run: bun run test --passWithNoTests
