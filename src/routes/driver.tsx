@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CarFront, CheckCircle2, Clock3, LoaderCircle, Plus, ShieldCheck, Truck, XCircle } from "lucide-react";
+import { ArrowLeft, CarFront, CheckCircle2, Clock3, LoaderCircle, Plus, ShieldCheck, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
