@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import type { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,7 +41,7 @@ function Index() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authStep, setAuthStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
@@ -77,7 +78,6 @@ function Index() {
   async function searchRides() {
     setError("");
     setNotice("");
-    setBookingResult(null);
     if (!from.trim() || !to.trim()) {
       setError("Enter both your pick-up and destination.");
       return;
