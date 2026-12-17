@@ -74,8 +74,9 @@ function Index() {
     ride.available_seats !== null && ride.available_seats >= seats
   ), [rides, seats]);
 
-  async function searchRides() {
+  async function searchRides(preserveConfirmation = false) {
     setError("");
+    if (!preserveConfirmation) setBookingResult(null);
     setNotice("");
     if (!from.trim() || !to.trim()) {
       setError("Enter both your pick-up and destination.");
@@ -185,7 +186,7 @@ function Index() {
       const result = data as BookingResult;
       setBookingResult(result);
       setNotice("");
-      await searchRides();
+      await searchRides(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your booking request could not be sent.");
     } finally {
