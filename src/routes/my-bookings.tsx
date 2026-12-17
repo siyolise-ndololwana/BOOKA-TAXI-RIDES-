@@ -56,19 +56,17 @@ function PassengerAccount() {
       const listingRows=ls??[];
       const routeIds=[...new Set(listingRows.map(x=>x.route_id))];
       const vehicleIds=[...new Set(listingRows.map(x=>x.vehicle_id))];
-      const [{data:rr,error:rrE},{data:vv,error:vvE}]=await Promise.all([
-        routeIds.length?supabase.from("routes").select("*").in("id",routeIds):Promise.resolve({data:[],error:null}),
-        vehicleIds.length?supabase.from("vehicles").select("*").in("id",vehicleIds):Promise.resolve({data:[],error:null}),
-      ]);
-      if(rrE)throw rrE;if(vvE)throw vvE;
-      const vehicleRows=vv??[];
+      let routeRows:RouteRow[]=[];
+      if(routeIds.length){const result=await supabase.from("routes").select("*").in("id",routeIds);if(result.error)throw result.error;routeRows=result.data??[];}
+      let vehicleRows:Vehicle[]=[];
+      if(vehicleIds.length){const result=await supabase.from("vehicles").select("*").in("id",vehicleIds);if(result.error)throw result.error;vehicleRows=result.data??[];}
       const driverIds=[...new Set(vehicleRows.map(x=>x.driver_profile_id))];
-      const {data:dd,error:ddE}=driverIds.length?await supabase.from("drivers").select("*").in("profile_id",driverIds):{data:[],error:null};
-      if(ddE)throw ddE;
+      let driverRows:Driver[]=[];
+      if(driverIds.length){const result=await supabase.from("drivers").select("*").in("profile_id",driverIds);if(result.error)throw result.error;driverRows=result.data??[];}
       const listingMap=new Map(listingRows.map(x=>[x.id,x]));
-      const routeMap=new Map((rr??[]).map(x=>[x.id,x]));
+      const routeMap=new Map(routeRows.map(x=>[x.id,x]));
       const vehicleMap=new Map(vehicleRows.map(x=>[x.id,x]));
-      const driverMap=new Map((dd??[]).map(x=>[x.profile_id,x]));
+      const driverMap=new Map(driverRows.map(x=>[x.profile_id,x]));
       setBookings(bookingRows.map(x=>{const listing=listingMap.get(x.listing_id)??null;const vehicle=listing?vehicleMap.get(listing.vehicle_id)??null:null;return {...x,listing,route:listing?routeMap.get(listing.route_id)??null:null,vehicle,driver:vehicle?driverMap.get(vehicle.driver_profile_id)??null:null};}));
     }catch(e){setError(e instanceof Error?e.message:"We couldn't load your passenger account.");}
     finally{setLoading(false);}
