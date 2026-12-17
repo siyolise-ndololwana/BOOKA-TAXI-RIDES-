@@ -258,7 +258,7 @@ function Index() {
           </div>
           {error && <div className="notice error-notice" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss"><X size={14}/></button></div>}
           {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
-          <button className="search-button" onClick={searchRides} disabled={loadingRides}><Search size={18}/>{loadingRides ? "Finding available rides…" : "Search available rides"}{loadingRides ? <LoaderCircle className="spin" size={17}/> : <ArrowRight size={17}/>}</button>
+          <button className="search-button" onClick={() => void searchRides()} disabled={loadingRides}><Search size={18}/>{loadingRides ? "Finding available rides…" : "Search available rides"}{loadingRides ? <LoaderCircle className="spin" size={17}/> : <ArrowRight size={17}/>}</button>
           <p className="booking-note"><ShieldCheck size={14}/> Live departures are shown only for verified drivers and approved routes.</p>
         </div>
       </section>
