@@ -1,0 +1,35 @@
+name: BOOKA app checks
+
+on:
+  push:
+    branches:
+      - feature/booka-mvp-foundation
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Typecheck, lint, tests and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: TypeScript typecheck
+        run: bunx tsc --noEmit
+      - name: ESLint
+        run: bun run lint
+      - name: Unit tests
+        run: bun run test --passWithNoTests
+      - name: Production build
+        run: bun run build
