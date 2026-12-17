@@ -36,7 +36,6 @@ function Index() {
   const [rides, setRides] = useState<Ride[]>([]);
   const [searched, setSearched] = useState(false);
   const [loadingRides, setLoadingRides] = useState(false);
-  const [bookingRide, setBookingRide] = useState<Ride | null>(null);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -168,7 +167,6 @@ function Index() {
     setError("");
     setBookingResult(null);
     if (!session?.user) {
-      setBookingRide(ride);
       setAuthOpen(true);
       return;
     }
@@ -186,7 +184,6 @@ function Index() {
       if (rpcError) throw rpcError;
       const result = data as BookingResult;
       setBookingResult(result);
-      setBookingRide(null);
       setNotice("");
       await searchRides();
     } catch (err) {
