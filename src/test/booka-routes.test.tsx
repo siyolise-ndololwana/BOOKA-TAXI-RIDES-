@@ -93,7 +93,7 @@ describe("BOOKA route interaction smoke tests", () => {
   it("renders the passenger ride search and pilot scope", async () => {
     render(<Index />);
     expect(screen.getByRole("heading", { name: "Where are you headed?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Book a whole taxi/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Book a whole taxi/i })).toBeInTheDocument();
     await waitFor(() => expect(mocks.getSession).toHaveBeenCalled());
   });
 
