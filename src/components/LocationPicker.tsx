@@ -33,7 +33,7 @@ function loadLeaflet() {
         const link = document.createElement("link");
         link.rel = "stylesheet";
         link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-        link.dataset.bookaLeaflet = "true";
+        link.dataset['bookaLeaflet'] = "true";
         document.head.appendChild(link);
       }
       const existing = document.querySelector<HTMLScriptElement>('script[data-booka-leaflet]');
@@ -45,7 +45,7 @@ function loadLeaflet() {
       const script = document.createElement("script");
       script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
       script.async = true;
-      script.dataset.bookaLeaflet = "true";
+      script.dataset['bookaLeaflet'] = "true";
       script.onload = () => resolve();
       script.onerror = () => reject(new Error("The map library could not be loaded. Check your internet connection."));
       document.body.appendChild(script);
