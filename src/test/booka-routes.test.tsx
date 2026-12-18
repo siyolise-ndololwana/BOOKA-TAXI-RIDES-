@@ -184,7 +184,7 @@ describe("BOOKA route interaction smoke tests", () => {
     });
     render(<Index />);
     fireEvent.change(screen.getByRole("textbox", { name: "Travel date" }), {
-      target: { value: travelDate.toISOString().slice(0, 10) },
+      target: { value: new Date(travelDate.getTime() - travelDate.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
     });
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
     fireEvent.click(await screen.findByRole("button", { name: /Request seat/i }));
