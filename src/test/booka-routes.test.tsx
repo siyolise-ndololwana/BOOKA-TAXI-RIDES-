@@ -286,6 +286,8 @@ describe("BOOKA route interaction smoke tests", () => {
     fireEvent.change(screen.getByLabelText("Travel date"), {
       target: { value: new Date(travelDate.getTime() - travelDate.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
     });
+    fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: "Fort Beaufort" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), { target: { value: "Makhanda" } });
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
     fireEvent.click(await screen.findByRole("button", { name: /Request seat/i }));
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("request_booking", {
