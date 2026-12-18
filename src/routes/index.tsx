@@ -102,7 +102,7 @@ export function Index() {
         ...(toCoordinates ? { p_destination_latitude: toCoordinates.latitude, p_destination_longitude: toCoordinates.longitude } : {}),
         p_departure_start: start.toISOString(),
         p_departure_end: end.toISOString(),
-        p_seats: rideType === "group" ? (ride.seat_capacity ?? seats) : seats,
+        p_seats: rideType === "group" ? 1 : seats,
         p_radius_km: 20,
       });
       if (queryError) throw queryError;
