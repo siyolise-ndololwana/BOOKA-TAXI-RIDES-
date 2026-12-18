@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
+  insert: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -153,6 +154,53 @@ function makeVerifiedDriverQuery(table: string) {
     query[method] = vi.fn(() => query);
   }
   query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: table === "drivers" ? driver : null, error: null }));
+  query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return query;
+}
+
+function makeAssociationReviewerQuery(table: string) {
+  const association = {
+    id: "association-1", name: "Fort Beaufort Taxi Association", town: "Fort Beaufort",
+    province: "Eastern Cape", is_approved: true, created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const reviewer = { association_id: "association-1", profile_id: "reviewer-user", created_at: "2026-01-01T00:00:00.000Z" };
+  const driver = {
+    profile_id: "driver-applicant", association_id: "association-1", verification_status: "submitted",
+    id_number_masked: "********1234", prdp_number: "PRDP-REF", operating_licence_number: "OL-REF",
+    consent_accepted_at: "2026-01-01T00:00:00.000Z", created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const profile = {
+    id: "driver-applicant", auth_user_id: "applicant-auth", display_name: "Test Driver",
+    avatar_url: null, is_demo: false, created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const rows: Record<string, unknown[]> = {
+    association_reviewers: [reviewer], associations: [association], drivers: [driver], profiles: [profile],
+  };
+  const result = { data: rows[table] ?? [], error: null };
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "in", "limit"]) query[method] = vi.fn(() => query);
+  query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return query;
+}
+
+function makePassengerAccountQuery(table: string) {
+  const profile = {
+    id: "passenger-user", auth_user_id: "passenger-user", display_name: "Passenger",
+    avatar_url: null, is_demo: false, created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const result = { data: [], error: null };
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "in", "limit", "delete", "update"]) {
+    query[method] = vi.fn(() => query);
+  }
+  query["insert"] = vi.fn((value: unknown) => { mocks.insert(value); return query; });
+  query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: table === "profiles" ? profile : null, error: null }));
   query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
   return query;
@@ -339,6 +387,37 @@ describe("BOOKA route interaction smoke tests", () => {
     render(<PassengerAccount />);
     expect(await screen.findByRole("heading", { name: "Sign in to see your bookings" })).toBeInTheDocument();
     expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("allows an assigned association reviewer to verify a pending driver application", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "reviewer-user" } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeAssociationReviewerQuery(table));
+    mocks.rpc.mockResolvedValue({ error: null });
+    render(<AssociationReview />);
+    expect(await screen.findByRole("heading", { name: "Test Driver" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("review_driver_application", {
+      p_driver_profile_id: "driver-applicant",
+      p_decision: "verified",
+      p_notes: "",
+    }));
+    expect(await screen.findByText(/application marked verified/i)).toBeInTheDocument();
+  });
+
+  it("saves a passenger pick-up location to the signed-in account", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "passenger-user" } }, error: null });
+    mocks.from.mockImplementation((table: string) => makePassengerAccountQuery(table));
+    render(<PassengerAccount />);
+    await screen.findByRole("heading", { name: "Passenger profile" });
+    fireEvent.change(screen.getByPlaceholderText("Home, work, campus…"), { target: { value: "Home" } });
+    fireEvent.change(screen.getByPlaceholderText("Street, suburb or landmark"), { target: { value: "12 Main Road, Fort Beaufort" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+    expect(await screen.findByText("Saved pick-up location added.")).toBeInTheDocument();
+    expect(mocks.insert).toHaveBeenCalledWith({
+      profile_id: "passenger-user",
+      label: "Home",
+      address: "12 Main Road, Fort Beaufort",
+    });
   });
 
   it("shows the association reviewer sign-in gate to anonymous visitors", async () => {
