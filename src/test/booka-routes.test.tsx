@@ -144,7 +144,7 @@ function makeVerifiedDriverQuery(table: string, bookingStatus = "requested") {
   };
   const booking = {
     id: "booking-1", reference: "BK-0001", listing_id: "listing-1",
-    seats: 2, status: "requested", response_deadline: "2027-01-01T09:00:00.000Z",
+    seats: 2, payment_method: "cash", cash_paid: false, status: bookingStatus, response_deadline: "2027-01-01T09:00:00.000Z",
   };
   const rows: Record<string, unknown[]> = {
     associations: [association], vehicles: [vehicle], routes: [route],
