@@ -6,7 +6,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { isReviewableApplicationStatus } from "@/lib/booka-validation";
 
 export const Route=createFileRoute("/association-review")({head:()=>({meta:[{title:"BOOKA Association Review"},{name:"description",content:"Review and verify driver applications for your taxi association."}]}),component:AssociationReview});
-type Reviewer=Tables<"association_reviewers">;type Association=Tables<"associations">;type Driver=Tables<"drivers">;type Profile=Tables<"profiles">;
+type Reviewer=Tables<"association_reviewers">;type Association=Tables<"associations">;type Driver=Tables<"drivers">;type Profile=Pick<Tables<"profiles">,"id"|"display_name"|"avatar_url">;
 type Application={driver:Driver;profile:Profile|null;association:Association|null};
 export function AssociationReview(){
  const [userId,setUserId]=useState("");const [apps,setApps]=useState<Application[]>([]);const [associations,setAssociations]=useState<Association[]>([]);const [selected,setSelected]=useState("all");const [notes,setNotes]=useState<Record<string,string>>({});const [loading,setLoading]=useState(true);const [saving,setSaving]=useState("");const [error,setError]=useState("");const [message,setMessage]=useState("");
