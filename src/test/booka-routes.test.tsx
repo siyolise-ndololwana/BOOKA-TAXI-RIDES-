@@ -47,8 +47,8 @@ function setupAnonymousUser() {
     for (const method of ["select", "eq", "order", "in", "limit", "ilike", "gte", "lt", "insert", "update", "delete"]) {
       query[method] = vi.fn(() => query);
     }
-    query.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
-    query.then = (resolve: (value: typeof emptyResult) => unknown, reject?: (reason: unknown) => unknown) =>
+    query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: null, error: null }));
+    query["then"] = (resolve: (value: typeof emptyResult) => unknown, reject?: (reason: unknown) => unknown) =>
       Promise.resolve(emptyResult).then(resolve, reject);
     return query;
   };
