@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, LoaderCircle, Plus, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, CarFront, Check, LoaderCircle, Plus, ShieldCheck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { LocationPicker } from "@/components/LocationPicker";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "BOOKA Administration" }, { name: "description", content: "Manage approved taxi associations, routes and association reviewers." }] }),
@@ -11,14 +12,18 @@ export const Route = createFileRoute("/admin")({
 
 type Association = Tables<"associations">;
 type RouteRow = Tables<"routes">;
+type Vehicle = Tables<"vehicles">;
 type Access = "loading" | "signed_out" | "mfa_required" | "forbidden" | "allowed";
 
 export function AdminConsole() {
   const [access, setAccess] = useState<Access>("loading");
   const [associations, setAssociations] = useState<Association[]>([]);
   const [routes, setRoutes] = useState<RouteRow[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [associationForm, setAssociationForm] = useState({ name: "", town: "", province: "Eastern Cape" });
   const [routeForm, setRouteForm] = useState({ associationId: "", pickup: "", destination: "", associationFare: "", minFare: "", maxFare: "" });
+  const [pickupCoordinates, setPickupCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [destinationCoordinates, setDestinationCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [reviewerForm, setReviewerForm] = useState({ associationId: "", profileId: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -37,14 +42,17 @@ export function AdminConsole() {
       const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
       if (roleError) throw roleError;
       if (!isAdmin) { setAccess("forbidden"); return; }
-      const [{ data: associationData, error: associationError }, { data: routeData, error: routeError }] = await Promise.all([
+      const [{ data: associationData, error: associationError }, { data: routeData, error: routeError }, { data: vehicleData, error: vehicleError }] = await Promise.all([
         supabase.from("associations").select("*").order("town"),
         supabase.from("routes").select("*").order("pickup"),
+        supabase.from("vehicles").select("*").order("created_at", { ascending: false }),
       ]);
       if (associationError) throw associationError;
       if (routeError) throw routeError;
+      if (vehicleError) throw vehicleError;
       setAssociations(associationData ?? []);
       setRoutes(routeData ?? []);
+      setVehicles(vehicleData ?? []);
       setAccess("allowed");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load administration.");
@@ -99,6 +107,7 @@ export function AdminConsole() {
       });
       if (insertError) throw insertError;
       setRouteForm({ associationId: "", pickup: "", destination: "", associationFare: "", minFare: "", maxFare: "" });
+      setPickupCoordinates(null); setDestinationCoordinates(null);
       setMessage("Route created as pending approval.");
       await refresh();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not create route."); }
@@ -113,6 +122,17 @@ export function AdminConsole() {
       setMessage(route.approved ? "Route approval withdrawn." : "Route approved.");
       await refresh();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update route."); }
+    finally { setSaving(false); }
+  }
+
+  async function setVehicleApproval(vehicle: Vehicle) {
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { error: updateError } = await supabase.from("vehicles").update({ admin_approved: !vehicle.admin_approved }).eq("id", vehicle.id);
+      if (updateError) throw updateError;
+      setMessage(vehicle.admin_approved ? "Vehicle approval withdrawn." : "Vehicle approved. The driver can now activate it.");
+      await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not update vehicle approval."); }
     finally { setSaving(false); }
   }
 
@@ -151,14 +171,17 @@ export function AdminConsole() {
         <section className="driver-panel"><div className="driver-panel-heading"><Plus/><div><h2>Approved route catalogue</h2><p>Routes start unapproved. Approve them only after confirming association authority and fare ranges.</p></div></div>
           <form className="driver-form driver-form-grid" onSubmit={createRoute}>
             <label>Association<select required value={routeForm.associationId} onChange={e=>setRouteForm({...routeForm,associationId:e.target.value})}><option value="">Choose association</option>{associations.map(a=><option key={a.id} value={a.id}>{a.name} · {a.town}</option>)}</select></label>
-            <label>Pick-up location<input required maxLength={160} value={routeForm.pickup} onChange={e=>setRouteForm({...routeForm,pickup:e.target.value})} placeholder="Town or pick-up point"/></label>
-            <label>Destination<input required maxLength={160} value={routeForm.destination} onChange={e=>setRouteForm({...routeForm,destination:e.target.value})} placeholder="Town or destination"/></label>
+            <label>Pick-up location<input required maxLength={160} value={routeForm.pickup} onChange={e=>{setRouteForm({...routeForm,pickup:e.target.value});setPickupCoordinates(null);}} placeholder="Town or pick-up point"/><LocationPicker label="route pick-up" value={routeForm.pickup} onChange={value=>setRouteForm({...routeForm,pickup:value})} coordinates={pickupCoordinates} onCoordinatesChange={setPickupCoordinates} placeholder="Choose on map"/></label>
+            <label>Destination<input required maxLength={160} value={routeForm.destination} onChange={e=>{setRouteForm({...routeForm,destination:e.target.value});setDestinationCoordinates(null);}} placeholder="Town or destination"/><LocationPicker label="route destination" value={routeForm.destination} onChange={value=>setRouteForm({...routeForm,destination:value})} coordinates={destinationCoordinates} onCoordinatesChange={setDestinationCoordinates} placeholder="Choose on map"/></label>
             <label>Association fare (R)<input required type="number" min="0" step="0.50" value={routeForm.associationFare} onChange={e=>setRouteForm({...routeForm,associationFare:e.target.value})}/></label>
             <label>Minimum fare (R)<input required type="number" min="0" step="0.50" value={routeForm.minFare} onChange={e=>setRouteForm({...routeForm,minFare:e.target.value})}/></label>
             <label>Maximum fare (R)<input required type="number" min="0" step="0.50" value={routeForm.maxFare} onChange={e=>setRouteForm({...routeForm,maxFare:e.target.value})}/></label>
             <button className="driver-primary" disabled={saving || !associations.length}><Plus size={16}/> Add route</button>
           </form>
           <div className="driver-list">{routes.map(r=><article className="driver-list-item" key={r.id}><div><strong>{r.pickup} → {r.destination}</strong><span>R{r.min_fare.toFixed(2)}–R{r.max_fare.toFixed(2)} · {associations.find(a=>a.id===r.association_id)?.name ?? "Association"}</span><small>{r.approved ? "Approved" : "Pending approval"}</small></div><button className={r.approved ? "driver-secondary danger" : "driver-secondary active"} disabled={saving} onClick={()=>void setRouteApproval(r)}>{r.approved ? "Withdraw approval" : "Approve route"}</button></article>)}{!routes.length&&<p className="driver-empty">No routes have been configured yet.</p>}</div>
+        </section>
+        <section className="driver-panel"><div className="driver-panel-heading"><CarFront/><div><h2>Vehicle approvals</h2><p>Review vehicle details before allowing drivers to activate them and publish departures.</p></div></div>
+          <div className="driver-list">{vehicles.map(v=><article className="driver-list-item" key={v.id}><div><strong>{v.make} {v.model} · {v.registration}</strong><span>{v.seat_capacity} seats · Driver {v.driver_profile_id}</span><small>{v.admin_approved ? "Approved" : "Pending approval"} · {v.active ? "Active" : "Inactive"}</small></div><button className={v.admin_approved ? "driver-secondary danger" : "driver-secondary active"} disabled={saving} onClick={()=>void setVehicleApproval(v)}>{v.admin_approved ? "Withdraw approval" : "Approve vehicle"}</button></article>)}{!vehicles.length&&<p className="driver-empty">No vehicles have been submitted yet.</p>}</div>
         </section>
         <section className="driver-panel"><div className="driver-panel-heading"><Users/><div><h2>Association reviewer access</h2><p>Assign an existing BOOKA profile to review driver applications for one association. Use the profile UUID, not a phone number.</p></div></div>
           <form className="driver-form driver-form-grid" onSubmit={assignReviewer}>
