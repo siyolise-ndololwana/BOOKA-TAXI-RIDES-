@@ -42,7 +42,7 @@ export function PassengerAccount() {
       if(!auth.user){setUserId("");setProfile(null);setBookings([]);setSaved([]);setReviews([]);return;}
       const uid=auth.user.id;setUserId(uid);
       const [{data:p,error:pe},{data:b,error:be},{data:s,error:se},{data:r,error:re}]=await Promise.all([
-        supabase.from("profiles").select("*").eq("auth_user_id",uid).maybeSingle(),
+        supabase.from("profiles").select("id,display_name,avatar_url,is_demo,created_at,updated_at").eq("id",uid).maybeSingle(),
         supabase.from("bookings").select("*").eq("passenger_profile_id",uid).order("created_at",{ascending:false}).limit(50),
         supabase.from("saved_pickups").select("*").eq("profile_id",uid).order("created_at",{ascending:false}),
         supabase.from("reviews").select("*").eq("passenger_profile_id",uid).order("created_at",{ascending:false}),
