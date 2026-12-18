@@ -44,7 +44,7 @@ function setupAnonymousUser() {
   const emptyResult = { data: [], error: null };
   const makeQuery = () => {
     const query: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "order", "in", "limit", "insert", "update", "delete"]) {
+    for (const method of ["select", "eq", "order", "in", "limit", "ilike", "gte", "lt", "insert", "update", "delete"]) {
       query[method] = vi.fn(() => query);
     }
     query.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
@@ -85,6 +85,36 @@ describe("BOOKA route interaction smoke tests", () => {
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter both your pick-up and destination.");
     expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("queries live listings for a valid passenger search", async () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
+    expect(await screen.findByText("No available rides found.")).toBeInTheDocument();
+    expect(mocks.from).toHaveBeenCalledWith("listing_availability");
+  });
+
+  it("sends an OTP request only after a valid international phone number is entered", async () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
+    fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "+27821234567" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
+    expect(await screen.findByRole("heading", { name: "Enter your verification code." })).toBeInTheDocument();
+    expect(mocks.signInWithOtp).toHaveBeenCalledWith({ phone: "+27821234567" });
+  });
+
+  it("submits the six-digit SMS verification code to Supabase", async () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
+    fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "+27821234567" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
+    await screen.findByRole("heading", { name: "Enter your verification code." });
+    fireEvent.change(screen.getByPlaceholderText("123456"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
+    await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledWith({
+      phone: "+27821234567", token: "123456", type: "sms",
+    }));
+    expect(await screen.findByText(/Your passenger account is verified/i)).toBeInTheDocument();
   });
 
   it("keeps whole-taxi booking disabled and explains the pilot limitation", async () => {
