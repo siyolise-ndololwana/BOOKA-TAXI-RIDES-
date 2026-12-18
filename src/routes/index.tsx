@@ -32,6 +32,8 @@ function localDateString(date: Date) {
 export function Index() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [fromCoordinates, setFromCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [toCoordinates, setToCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [seats, setSeats] = useState(1);
   const [rideType, setRideType] = useState<"seat" | "group">("seat");
   const [travelDate, setTravelDate] = useState(localDateString(new Date()));
@@ -92,15 +94,18 @@ export function Index() {
       const start = new Date(`${travelDate}T00:00:00`);
       const end = new Date(start);
       end.setDate(end.getDate() + 1);
-      const { data, error: queryError } = await supabase
-        .from("listing_availability")
-        .select("*")
-        .ilike("pickup", `%${from.trim()}%`)
-        .ilike("destination", `%${to.trim()}%`)
-        .gte("depart_at", start.toISOString())
-        .lt("depart_at", end.toISOString())
-        .gte("available_seats", seats)
-        .order("depart_at", { ascending: true });
+      const { data, error: queryError } = await supabase.rpc("search_booka_rides", {
+        p_pickup_text: from.trim(),
+        p_destination_text: to.trim(),
+        p_pickup_latitude: fromCoordinates?.latitude ?? null,
+        p_pickup_longitude: fromCoordinates?.longitude ?? null,
+        p_destination_latitude: toCoordinates?.latitude ?? null,
+        p_destination_longitude: toCoordinates?.longitude ?? null,
+        p_departure_start: start.toISOString(),
+        p_departure_end: end.toISOString(),
+        p_seats: seats,
+        p_radius_km: 20,
+      });
       if (queryError) throw queryError;
       setRides(data ?? []);
       if (!data?.length) setNotice("No available rides match that route and date yet. Try another date or route.");
@@ -115,6 +120,8 @@ export function Index() {
   function swapLocations() {
     setFrom(to);
     setTo(from);
+    setFromCoordinates(toCoordinates);
+    setToCoordinates(fromCoordinates);
   }
 
   async function sendOtp() {
@@ -249,9 +256,9 @@ export function Index() {
             <button className={rideType === "group" ? "ride-tab selected" : "ride-tab"} onClick={() => { setRideType("group"); setNotice("Whole-taxi bookings are not enabled in this passenger pilot yet."); }} role="tab" aria-selected={rideType === "group"}><CarFront size={18}/> Book a whole taxi <span className="coming-soon">COMING SOON</span></button>
           </div>
           <div className="booking-fields">
-            <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Pick-up location" placeholder="Type a town, suburb or address"/><LocationPicker label="pick-up" value={from} onChange={setFrom} placeholder="Map"/></span></label>
+            <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => { setFrom(e.target.value); setFromCoordinates(null); }} aria-label="Pick-up location" placeholder="Type a town, suburb or address"/><LocationPicker label="pick-up" value={from} onChange={setFrom} coordinates={fromCoordinates} onCoordinatesChange={setFromCoordinates} placeholder="Map"/></span></label>
             <button className="swap-button" onClick={swapLocations} aria-label="Swap pickup and destination"><ArrowDownUp size={17}/></button>
-            <label className="location-field"><span className="field-label">DESTINATION</span><span className="field-input"><MapPin size={17} className="destination-icon"/><input value={to} onChange={(e) => setTo(e.target.value)} aria-label="Destination" placeholder="Type a town, suburb or address"/><LocationPicker label="destination" value={to} onChange={setTo} placeholder="Map"/></span></label>
+            <label className="location-field"><span className="field-label">DESTINATION</span><span className="field-input"><MapPin size={17} className="destination-icon"/><input value={to} onChange={(e) => { setTo(e.target.value); setToCoordinates(null); }} aria-label="Destination" placeholder="Type a town, suburb or address"/><LocationPicker label="destination" value={to} onChange={setTo} coordinates={toCoordinates} onCoordinatesChange={setToCoordinates} placeholder="Map"/></span></label>
             <label className="date-field"><span className="field-label">TRAVEL DATE</span><span className="field-input"><CalendarDays size={17}/><input type="date" value={travelDate} min={localDateString(new Date())} onChange={(e) => setTravelDate(e.target.value)} aria-label="Travel date"/><ChevronDown size={15} className="select-chevron"/></span></label>
             <div className="seats-field"><span className="field-label">SEATS</span><div className="seat-counter"><button onClick={() => setSeats(Math.max(1,seats-1))} aria-label="Remove one seat" disabled={seats<=1}><Minus size={15}/></button><strong>{seats}</strong><button onClick={() => setSeats(Math.min(6,seats+1))} aria-label="Add one seat" disabled={seats>=6}><Plus size={15}/></button></div></div>
           </div>
