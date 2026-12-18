@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Bookmark, CalendarDays, CheckCircle2, LoaderCircle, MapPin, Save, Star, UserRound, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { isReviewableBooking } from "@/lib/booka-validation";
 
 export const Route = createFileRoute("/my-bookings")({
   head: () => ({ meta: [{ title: "My BOOKA account" }, { name: "description", content: "Manage your BOOKA passenger profile, bookings and saved pick-up places." }] }),
@@ -97,7 +98,7 @@ function PassengerAccount() {
   }
 
   const reviewedIds=new Set(reviews.map(x=>x.booking_id));
-  const reviewable=bookings.filter(x=>x.status==="completed"&&x.listing?.status==="completed"&&x.driver&&!reviewedIds.has(x.id));
+  const reviewable=bookings.filter(x=>isReviewableBooking(x.status,x.listing?.status,Boolean(x.driver),reviewedIds.has(x.id)));
   const statusLabel=(status:string)=>status.replaceAll("_"," ");
   const dateLabel=(value:string)=>new Intl.DateTimeFormat("en-ZA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
 
