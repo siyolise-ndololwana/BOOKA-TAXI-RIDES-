@@ -112,7 +112,7 @@ function makeRideSearchQuery() {
   }
   query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
-  return { query, travelDate };
+  return { query, travelDate, ride };
 }
 
 function makeVerifiedDriverQuery(table: string) {
@@ -288,22 +288,18 @@ describe("BOOKA route interaction smoke tests", () => {
   });
 
   it("completes a passenger seat request through the booking RPC", async () => {
-    const { query, travelDate } = makeRideSearchQuery();
+    const { query, travelDate, ride } = makeRideSearchQuery();
     mocks.getSession.mockResolvedValue({
       data: { session: { user: { id: "passenger-user" } } }, error: null,
     });
     mocks.from.mockReturnValue(query);
-    mocks.rpc.mockResolvedValue({
-      data: {
-        booking_id: "booking-1",
-        reference: "BK-0001",
-        response_deadline: new Date(Date.now() + 600000).toISOString(),
-        payment_id: null,
-        seats: 1,
-        status: "requested",
-      },
-      error: null,
-    });
+    mocks.rpc.mockImplementation((fn: string) => Promise.resolve(fn === "search_booka_rides"
+      ? { data: [ride], error: null }
+      : { data: {
+          booking_id: "booking-1", reference: "BK-0001",
+          response_deadline: new Date(Date.now() + 600000).toISOString(),
+          payment_id: null, seats: 1, status: "requested",
+        }, error: null }));
     render(<Index />);
     fireEvent.change(screen.getByLabelText("Travel date"), {
       target: { value: new Date(travelDate.getTime() - travelDate.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
@@ -321,10 +317,10 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(screen.getByText(/BK-0001/)).toBeInTheDocument();
   });
 
-  it("keeps whole-taxi booking disabled and explains the pilot limitation", async () => {
+  it("explains whole-taxi requests and keeps the booking action available", async () => {
     render(<Index />);
     fireEvent.click(screen.getByRole("tab", { name: /Book a whole taxi/i }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Whole-taxi bookings are not enabled");
+    expect(await screen.findByRole("status")).toHaveTextContent("Whole-taxi requests reserve every seat");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
