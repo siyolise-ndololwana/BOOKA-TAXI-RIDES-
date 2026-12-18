@@ -3,6 +3,7 @@ name: BOOKA app checks
 on:
   push:
     branches:
+      - main
       - feature/booka-mvp-foundation
   pull_request:
     branches:
