@@ -3,6 +3,7 @@ import { createFileRoute,Link } from "@tanstack/react-router";
 import { ArrowLeft,ClipboardCheck,LoaderCircle,ShieldCheck,UserRound,CheckCircle2,AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { isReviewableApplicationStatus } from "@/lib/booka-validation";
 
 export const Route=createFileRoute("/association-review")({head:()=>({meta:[{title:"BOOKA Association Review"},{name:"description",content:"Review and verify driver applications for your taxi association."}]}),component:AssociationReview});
 type Reviewer=Tables<"association_reviewers">;type Association=Tables<"associations">;type Driver=Tables<"drivers">;type Profile=Tables<"profiles">;
@@ -17,7 +18,7 @@ function AssociationReview(){
   const {data:drivers,error:de}=await supabase.from("drivers").select("*").in("association_id",ids).in("verification_status",["submitted","pending","needs_correction"]).order("created_at",{ascending:true});if(de)throw de;
   const pids=(drivers??[]).map(x=>x.profile_id);const {data:profiles,error:pe}=pids.length?await supabase.from("profiles").select("*").in("id",pids):{data:[],error:null};if(pe)throw pe;
   const pmap=new Map((profiles??[]).map(p=>[p.id,p]));const amap=new Map((assoc??[]).map(a=>[a.id,a]));
-  setApps((drivers??[]).map(d=>({driver:d,profile:pmap.get(d.profile_id)??null,association:amap.get(d.association_id)??null})));
+  setApps((drivers??[]).filter(d=>isReviewableApplicationStatus(d.verification_status)).map(d=>({driver:d,profile:pmap.get(d.profile_id)??null,association:amap.get(d.association_id)??null})));
  }catch(e){setError(e instanceof Error?e.message:"Could not load association applications.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void refresh();},[refresh]);
  async function decide(app:Application,decision:"verified"|"needs_correction"|"rejected"){setSaving(app.driver.profile_id);setError("");setMessage("");try{const {error:e}=await supabase.rpc("review_driver_application",{p_driver_profile_id:app.driver.profile_id,p_decision:decision,p_notes:notes[app.driver.profile_id]??""});if(e)throw e;setMessage(`${app.profile?.display_name??"Driver"}'s application marked ${decision.replaceAll("_"," ")}.`);await refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to update application.");}finally{setSaving("");}}
