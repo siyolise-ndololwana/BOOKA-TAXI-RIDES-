@@ -40,6 +40,17 @@ import { PassengerAccount } from "@/routes/my-bookings";
 import { AssociationReview } from "@/routes/association-review";
 
 function setupAnonymousUser() {
+  const emptyResult = { data: [], error: null };
+  const makeQuery = () => {
+    const query: Record<string, unknown> = {};
+    for (const method of ["select", "eq", "order", "in", "limit", "insert", "update", "delete"]) {
+      query[method] = vi.fn(() => query);
+    }
+    query.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
+    query.then = (resolve: (value: typeof emptyResult) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve(emptyResult).then(resolve, reject);
+    return query;
+  };
   mocks.onAuthStateChange.mockReturnValue({
     data: { subscription: { unsubscribe: vi.fn() } },
   });
@@ -48,7 +59,7 @@ function setupAnonymousUser() {
   mocks.signInWithOtp.mockResolvedValue({ error: null });
   mocks.verifyOtp.mockResolvedValue({ data: { session: null }, error: null });
   mocks.signOut.mockResolvedValue({ error: null });
-  mocks.from.mockReset();
+  mocks.from.mockReset().mockImplementation(() => makeQuery());
   mocks.rpc.mockReset();
 }
 
