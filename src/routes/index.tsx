@@ -149,7 +149,7 @@ export function Index() {
       });
       if (verifyError) throw verifyError;
       setSession(data.session);
-      if (displayName.trim()) {
+      if (displayName.trim() && data.user) {
         await supabase.from("profiles").update({ display_name: displayName.trim() }).eq("id", data.user.id).is("display_name", null);
       }
       setAuthOpen(false);
