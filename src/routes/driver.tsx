@@ -17,7 +17,7 @@ type RouteRow = Tables<"routes">;
 type Listing = Tables<"listings">;
 type Booking = Tables<"bookings">;
 
-function DriverPortal() {
+export function DriverPortal() {
   const [userId, setUserId] = useState("");
   const [driver, setDriver] = useState<Driver | null>(null);
   const [associations, setAssociations] = useState<Association[]>([]);
