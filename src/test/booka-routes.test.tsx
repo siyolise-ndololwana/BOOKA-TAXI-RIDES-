@@ -112,6 +112,52 @@ function makeRideSearchQuery() {
   return { query, travelDate };
 }
 
+function makeVerifiedDriverQuery(table: string) {
+  const driver = {
+    profile_id: "driver-user", association_id: "association-1", verification_status: "verified",
+    id_number_masked: "********1234", prdp_number: "PRDP-123", operating_licence_number: "OL-123",
+    consent_accepted_at: "2026-01-01T00:00:00.000Z", created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const association = {
+    id: "association-1", name: "Fort Beaufort Taxi Association", town: "Fort Beaufort",
+    province: "Eastern Cape", is_approved: true, created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const vehicle = {
+    id: "vehicle-1", driver_profile_id: "driver-user", registration: "ABC123EC",
+    make: "Toyota", model: "Quantum", seat_capacity: 15, active: true,
+    created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const route = {
+    id: "route-1", association_id: "association-1", pickup: "Fort Beaufort",
+    destination: "Makhanda", association_fare: 30, min_fare: 30, max_fare: 150,
+    approved: true, created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const listing = {
+    id: "listing-1", vehicle_id: "vehicle-1", route_id: "route-1",
+    depart_at: "2027-01-01T10:00:00.000Z", fare: 80, status: "scheduled",
+    created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const booking = {
+    id: "booking-1", reference: "BK-0001", listing_id: "listing-1",
+    seats: 2, status: "requested", response_deadline: "2027-01-01T09:00:00.000Z",
+  };
+  const rows: Record<string, unknown[]> = {
+    associations: [association], vehicles: [vehicle], routes: [route],
+    listings: [listing], bookings: [booking],
+  };
+  const result = { data: rows[table] ?? [], error: null };
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "in", "limit", "ilike", "gte", "lt", "insert", "update", "delete"]) {
+    query[method] = vi.fn(() => query);
+  }
+  query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: table === "drivers" ? driver : null, error: null }));
+  query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return query;
+}
+
 describe("BOOKA route interaction smoke tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -252,6 +298,41 @@ describe("BOOKA route interaction smoke tests", () => {
       p_consent_accepted: true,
     }));
     expect(await screen.findByText(/Your driver application has been submitted/i)).toBeInTheDocument();
+  });
+
+  it("publishes a future trip through the verified-driver RPC", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table));
+    mocks.rpc.mockResolvedValue({ data: "new-listing", error: null });
+    render(<DriverPortal />);
+    await screen.findByRole("heading", { name: "Publish a departure" });
+    fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "vehicle-1" } });
+    fireEvent.change(screen.getByLabelText("Approved route"), { target: { value: "route-1" } });
+    const departure = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const localDeparture = new Date(departure.getTime() - departure.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    fireEvent.change(screen.getByLabelText("Departure date and time"), { target: { value: localDeparture } });
+    fireEvent.change(screen.getByLabelText("Fare per seat (R)"), { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publish trip" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("publish_listing", {
+      p_vehicle_id: "vehicle-1",
+      p_route_id: "route-1",
+      p_depart_at: new Date(localDeparture).toISOString(),
+      p_fare: 80,
+    }));
+    expect(await screen.findByText("Your trip has been published.")).toBeInTheDocument();
+  });
+
+  it("lets the driver accept a pending passenger booking via the response RPC", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table));
+    mocks.rpc.mockResolvedValue({ data: "accepted", error: null });
+    render(<DriverPortal />);
+    await screen.findByText("BK-0001 · 2 seat(s)");
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("respond_to_booking", {
+      p_booking_id: "booking-1", p_decision: "accepted",
+    }));
+    expect(await screen.findByText("Booking accepted.")).toBeInTheDocument();
   });
 
   it("shows the passenger account sign-in gate to anonymous visitors", async () => {
