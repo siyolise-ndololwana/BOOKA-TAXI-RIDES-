@@ -28,7 +28,7 @@ function localDateString(date: Date) {
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 10);
 }
 
-function Index() {
+export function Index() {
   const [from, setFrom] = useState("Fort Beaufort");
   const [to, setTo] = useState("Makhanda");
   const [seats, setSeats] = useState(1);
