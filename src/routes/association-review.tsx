@@ -16,7 +16,7 @@ export function AssociationReview(){
   const {data:assoc,error:assErr}=await supabase.from("associations").select("*").in("id",ids);if(assErr)throw assErr;setAssociations(assoc??[]);
   if(!ids.length){setApps([]);return;}
   const {data:drivers,error:de}=await supabase.from("drivers").select("*").in("association_id",ids).in("verification_status",["submitted","pending","needs_correction"]).order("created_at",{ascending:true});if(de)throw de;
-  const pids=(drivers??[]).map(x=>x.profile_id);const {data:profiles,error:pe}=pids.length?await supabase.from("profiles").select("*").in("id",pids):{data:[],error:null};if(pe)throw pe;
+  const pids=(drivers??[]).map(x=>x.profile_id);const {data:profiles,error:pe}=pids.length?await supabase.from("profiles").select("id,display_name,avatar_url").in("id",pids):{data:[],error:null};if(pe)throw pe;
   const pmap=new Map((profiles??[]).map(p=>[p.id,p]));const amap=new Map((assoc??[]).map(a=>[a.id,a]));
   setApps((drivers??[]).filter(d=>isReviewableApplicationStatus(d.verification_status)).map(d=>({driver:d,profile:pmap.get(d.profile_id)??null,association:amap.get(d.association_id)??null})));
  }catch(e){setError(e instanceof Error?e.message:"Could not load association applications.");}finally{setLoading(false);}},[]);
