@@ -8,6 +8,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Session } from "@supabase/supabase-js";
+import { isValidOtp, isValidPhoneNumber, validateRideSearch } from "@/lib/booka-validation";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -78,16 +79,9 @@ function Index() {
     setError("");
     if (!preserveConfirmation) setBookingResult(null);
     setNotice("");
-    if (!from.trim() || !to.trim()) {
-      setError("Enter both your pick-up and destination.");
-      return;
-    }
-    if (from.trim().toLowerCase() === to.trim().toLowerCase()) {
-      setError("Pick-up and destination must be different.");
-      return;
-    }
-    if (!travelDate) {
-      setError("Choose a travel date.");
+    const validationError = validateRideSearch(from, to, travelDate);
+    if (validationError) {
+      setError(validationError);
       return;
     }
     setLoadingRides(true);
@@ -123,7 +117,7 @@ function Index() {
 
   async function sendOtp() {
     setError("");
-    if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
+    if (!isValidPhoneNumber(phone)) {
       setError("Enter your phone number with country code, for example +27 82 123 4567.");
       return;
     }
@@ -142,7 +136,7 @@ function Index() {
 
   async function verifyOtp() {
     setError("");
-    if (!/^\d{6}$/.test(otp.trim())) {
+    if (!isValidOtp(otp)) {
       setError("Enter the six-digit verification code.");
       return;
     }
