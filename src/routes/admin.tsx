@@ -56,7 +56,7 @@ export function AdminConsole() {
           setMfaFactorId(verifiedFactor.id);
           setMfaMode("challenge");
         } else {
-          const pendingFactor = factors.totp.find((factor) => factor.status === "unverified");
+          const pendingFactor = factors.totp.find((factor) => (factor.status as string) === "unverified");
           if (pendingFactor) {
             const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: pendingFactor.id });
             if (removeError) throw removeError;
