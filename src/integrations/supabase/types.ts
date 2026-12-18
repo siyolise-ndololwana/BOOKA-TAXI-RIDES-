@@ -829,6 +829,7 @@ export type Database = {
       }
     }
     Functions: {
+      assign_association_reviewer: { Args: { p_association_id: string; p_profile_id: string }; Returns: undefined }
       cancel_booking: { Args: { p_booking_id: string }; Returns: Json }
       complete_listing_trip: {
         Args: { p_listing_id: string }
