@@ -98,10 +98,8 @@ export function Index() {
       const { data, error: queryError } = await supabase.rpc("search_booka_rides", {
         p_pickup_text: from.trim(),
         p_destination_text: to.trim(),
-        p_pickup_latitude: fromCoordinates?.latitude ?? undefined,
-        p_pickup_longitude: fromCoordinates?.longitude ?? undefined,
-        p_destination_latitude: toCoordinates?.latitude ?? undefined,
-        p_destination_longitude: toCoordinates?.longitude ?? undefined,
+        ...(fromCoordinates ? { p_pickup_latitude: fromCoordinates.latitude, p_pickup_longitude: fromCoordinates.longitude } : {}),
+        ...(toCoordinates ? { p_destination_latitude: toCoordinates.latitude, p_destination_longitude: toCoordinates.longitude } : {}),
         p_departure_start: start.toISOString(),
         p_departure_end: end.toISOString(),
         p_seats: seats,
