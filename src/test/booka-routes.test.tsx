@@ -235,6 +235,8 @@ describe("BOOKA route interaction smoke tests", () => {
 
   it("queries live listings for a valid passenger search", async () => {
     render(<Index />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: "Fort Beaufort" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), { target: { value: "Makhanda" } });
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
     expect(await screen.findByText("No available rides found.")).toBeInTheDocument();
     expect(mocks.from).toHaveBeenCalledWith("listing_availability");
@@ -242,7 +244,7 @@ describe("BOOKA route interaction smoke tests", () => {
 
   it("sends an OTP request only after a valid international phone number is entered", async () => {
     render(<Index />);
-    fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sign in \/ Join BOOKA/i }));
     fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "+27821234567" } });
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
     expect(await screen.findByRole("heading", { name: "Enter your verification code." })).toBeInTheDocument();
@@ -251,7 +253,7 @@ describe("BOOKA route interaction smoke tests", () => {
 
   it("submits the six-digit SMS verification code to Supabase", async () => {
     render(<Index />);
-    fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sign in \/ Join BOOKA/i }));
     fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "+27821234567" } });
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
     await screen.findByRole("heading", { name: "Enter your verification code." });
@@ -304,7 +306,7 @@ describe("BOOKA route interaction smoke tests", () => {
 
   it("does not send an SMS when the phone number is invalid", async () => {
     render(<Index />);
-    fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sign in \/ Join BOOKA/i }));
     fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "0821234567" } });
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
     expect(screen.getAllByText(/Enter your phone number with country code/i)).toHaveLength(2);
