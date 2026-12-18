@@ -60,10 +60,10 @@ export function Index() {
       void supabase.auth.getSession().then(({ data }) => {
         if (active) setSession(data.session);
       }).catch(() => {
-        if (active) setError("Connect Supabase in Lovable Cloud to enable passenger accounts and live bookings.");
+        if (active) setError("BOOKA's backend is temporarily unavailable. Please try again shortly.");
       });
     } catch {
-      setError("Connect Supabase in Lovable Cloud to enable passenger accounts and live bookings.");
+      setError("BOOKA's backend is temporarily unavailable. Please try again shortly.");
     }
     return () => {
       active = false;
