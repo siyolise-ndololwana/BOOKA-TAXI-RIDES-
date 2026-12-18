@@ -115,7 +115,7 @@ function makeRideSearchQuery() {
   return { query, travelDate, ride };
 }
 
-function makeVerifiedDriverQuery(table: string) {
+function makeVerifiedDriverQuery(table: string, bookingStatus = "requested") {
   const driver = {
     profile_id: "driver-user", association_id: "association-1", verification_status: "verified",
     id_number_masked: "********1234", prdp_number: "PRDP-123", operating_licence_number: "OL-123",
@@ -432,6 +432,16 @@ describe("BOOKA route interaction smoke tests", () => {
       active: false,
     }));
     expect(await screen.findByText(/Vehicle saved. It remains inactive/i)).toBeInTheDocument();
+  });
+
+  it("lets the assigned driver record cash received for an accepted booking", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "driver-user" } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table, "accepted"));
+    mocks.rpc.mockResolvedValue({ data: { booking_id: "booking-1", payment_id: "payment-1", amount: 160, status: "confirmed" }, error: null });
+    render(<DriverPortal />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark cash received" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("mark_cash_payment_received", { p_booking_id: "booking-1" }));
+    expect(await screen.findByText("Cash payment of R160.00 recorded successfully.")).toBeInTheDocument();
   });
 
   it("allows the verified driver to mark a published trip completed", async () => {
