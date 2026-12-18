@@ -9,12 +9,13 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Session } from "@supabase/supabase-js";
 import { isValidOtp, isValidPhoneNumber, validateRideSearch } from "@/lib/booka-validation";
+import { LocationPicker } from "@/components/LocationPicker";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "BOOKA — Book a seat. Ride your route." },
-      { name: "description", content: "Find and request verified taxi rides in Fort Beaufort, Eastern Cape." },
+      { name: "description", content: "Find and request verified taxi rides across the Eastern Cape." },
     ],
   }),
   component: Index,
@@ -29,8 +30,8 @@ function localDateString(date: Date) {
 }
 
 export function Index() {
-  const [from, setFrom] = useState("Fort Beaufort");
-  const [to, setTo] = useState("Makhanda");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [seats, setSeats] = useState(1);
   const [rideType, setRideType] = useState<"seat" | "group">("seat");
   const [travelDate, setTravelDate] = useState(localDateString(new Date()));
@@ -45,6 +46,7 @@ export function Index() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authStep, setAuthStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [otp, setOtp] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
@@ -147,6 +149,9 @@ export function Index() {
       });
       if (verifyError) throw verifyError;
       setSession(data.session);
+      if (displayName.trim() && data.user) {
+        await supabase.from("profiles").update({ display_name: displayName.trim() }).eq("id", data.user.id).is("display_name", null);
+      }
       setAuthOpen(false);
       setAuthStep("phone");
       setOtp("");
@@ -216,7 +221,7 @@ export function Index() {
           <a className="nav-active" href="#book">Find a ride</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="/driver">Drive with BOOKA</a>
         </nav>
         <div className="header-actions">
-          {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Passenger sign in</button>}
+          {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Sign in / Join BOOKA</button>}
         </div>
         <button className="mobile-menu" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
       </header>
@@ -226,13 +231,13 @@ export function Index() {
           <div className="eyebrow"><span className="eyebrow-line"/> YOUR JOURNEY, YOUR WAY</div>
           <h1>Good journeys<br/>start with <em>BOOKA.</em></h1>
           <p className="hero-subtitle">Find a seat. Plan your trip. Get there together.</p>
-          <div className="hero-proof"><span><ShieldCheck size={16}/> Community-first travel</span><span><MapPin size={16}/> Starting in Fort Beaufort</span></div>
+          <div className="hero-proof"><span><ShieldCheck size={16}/> Community-first travel</span><span><MapPin size={16}/> Choose your pick-up and destination</span></div>
         </div>
         <div className="hero-art" aria-label="Illustration of a taxi travelling along a road">
           <div className="sun-disc"/><div className="route-path route-path-one"/><div className="route-path route-path-two"/>
           <div className="hero-pin pin-one"><MapPin size={17}/></div><div className="hero-pin pin-two"><MapPin size={17}/></div><div className="road"/>
           <div className="taxi-illustration"><div className="taxi-sign">TAXI</div><div className="taxi-window"/><div className="taxi-body"/><div className="taxi-wheel wheel-left"/><div className="taxi-wheel wheel-right"/></div>
-          <span className="art-label">EASTERN CAPE, SA</span>
+          <span className="art-label">YOUR ROUTE, YOUR CHOICE</span>
         </div>
       </section>
 
@@ -244,9 +249,9 @@ export function Index() {
             <button className={rideType === "group" ? "ride-tab selected" : "ride-tab"} onClick={() => { setRideType("group"); setNotice("Whole-taxi bookings are not enabled in this passenger pilot yet."); }} role="tab" aria-selected={rideType === "group"}><CarFront size={18}/> Book a whole taxi <span className="coming-soon">COMING SOON</span></button>
           </div>
           <div className="booking-fields">
-            <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Pick-up location" placeholder="Where from?"/></span></label>
+            <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Pick-up location" placeholder="Type a town, suburb or address"/><LocationPicker label="pick-up" value={from} onChange={setFrom} placeholder="Map"/></span></label>
             <button className="swap-button" onClick={swapLocations} aria-label="Swap pickup and destination"><ArrowDownUp size={17}/></button>
-            <label className="location-field"><span className="field-label">DESTINATION</span><span className="field-input"><MapPin size={17} className="destination-icon"/><input value={to} onChange={(e) => setTo(e.target.value)} aria-label="Destination" placeholder="Where to?"/></span></label>
+            <label className="location-field"><span className="field-label">DESTINATION</span><span className="field-input"><MapPin size={17} className="destination-icon"/><input value={to} onChange={(e) => setTo(e.target.value)} aria-label="Destination" placeholder="Type a town, suburb or address"/><LocationPicker label="destination" value={to} onChange={setTo} placeholder="Map"/></span></label>
             <label className="date-field"><span className="field-label">TRAVEL DATE</span><span className="field-input"><CalendarDays size={17}/><input type="date" value={travelDate} min={localDateString(new Date())} onChange={(e) => setTravelDate(e.target.value)} aria-label="Travel date"/><ChevronDown size={15} className="select-chevron"/></span></label>
             <div className="seats-field"><span className="field-label">SEATS</span><div className="seat-counter"><button onClick={() => setSeats(Math.max(1,seats-1))} aria-label="Remove one seat" disabled={seats<=1}><Minus size={15}/></button><strong>{seats}</strong><button onClick={() => setSeats(Math.min(6,seats+1))} aria-label="Add one seat" disabled={seats>=6}><Plus size={15}/></button></div></div>
           </div>
@@ -283,15 +288,15 @@ export function Index() {
       </div></section>
 
       <section className="safety-strip" id="safety"><div className="safety-icon"><ShieldCheck size={24}/></div><div><span className="section-kicker">TRUST IS THE STARTING POINT</span><h2>Community-led. Safety-minded.</h2><p>BOOKA listings are limited to verified drivers, active vehicles and approved association routes.</p></div><span className="safety-badge"><Check size={14}/> Built for local routes</span></section>
-      <footer className="booka-footer"><a className="brand footer-brand" href="/"><span className="brand-mark">B</span><span>BOOKA<span className="brand-dot">.</span></span></a><span>Book a seat. Ride your route.</span><span>Fort Beaufort · Eastern Cape, South Africa</span><span className="footer-copy">© 2026 BOOKA</span></footer>
+      <footer className="booka-footer"><a className="brand footer-brand" href="/"><span className="brand-mark">B</span><span>BOOKA<span className="brand-dot">.</span></span></a><span>Book a seat. Ride your route.</span><span>Eastern Cape · South Africa</span><span className="footer-copy">© 2026 BOOKA</span></footer>
 
       {authOpen && <div className="auth-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setAuthOpen(false); }}>
         <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
           <button className="auth-close" onClick={() => setAuthOpen(false)} aria-label="Close sign in"><X size={18}/></button>
           <div className="auth-icon"><LockKeyhole size={23}/></div><span className="section-kicker">PASSENGER ACCOUNT</span>
           <h2 id="auth-title">{authStep === "phone" ? "Sign in with your phone." : "Enter your verification code."}</h2>
-          <p>{authStep === "phone" ? "We'll send you a one-time code by SMS to verify your number." : `Enter the six-digit code sent to ${phone}.`}</p>
-          {authStep === "phone" ? <label className="auth-label">PHONE NUMBER<input autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+27 82 123 4567" /></label> : <label className="auth-label">SMS CODE<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g,""))} placeholder="123456"/></label>}
+          <p>{authStep === "phone" ? "New to BOOKA? Your passenger account is created after you verify your phone. Already registered? The same steps sign you in." : `Enter the six-digit code sent to ${phone}.`}</p>
+          {authStep === "phone" ? <><label className="auth-label">YOUR NAME (OPTIONAL)<input autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your full name" /></label><label className="auth-label">PHONE NUMBER<input autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+27 82 123 4567" /></label></> : <label className="auth-label">SMS CODE<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g,""))} placeholder="123456"/></label>}
           {error && <div className="notice error-notice">{error}</div>}
           <button className="search-button" onClick={authStep === "phone" ? sendOtp : verifyOtp} disabled={authLoading}>{authLoading ? "Please wait…" : authStep === "phone" ? "Send verification code" : "Verify and continue"} <ArrowRight size={16}/></button>
           {authStep === "otp" && <button className="auth-back" onClick={() => { setAuthStep("phone"); setOtp(""); setError(""); }}>Use a different number</button>}
