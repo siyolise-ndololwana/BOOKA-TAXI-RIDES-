@@ -8,7 +8,7 @@ import { isReviewableApplicationStatus } from "@/lib/booka-validation";
 export const Route=createFileRoute("/association-review")({head:()=>({meta:[{title:"BOOKA Association Review"},{name:"description",content:"Review and verify driver applications for your taxi association."}]}),component:AssociationReview});
 type Reviewer=Tables<"association_reviewers">;type Association=Tables<"associations">;type Driver=Tables<"drivers">;type Profile=Tables<"profiles">;
 type Application={driver:Driver;profile:Profile|null;association:Association|null};
-function AssociationReview(){
+export function AssociationReview(){
  const [userId,setUserId]=useState("");const [apps,setApps]=useState<Application[]>([]);const [associations,setAssociations]=useState<Association[]>([]);const [selected,setSelected]=useState("all");const [notes,setNotes]=useState<Record<string,string>>({});const [loading,setLoading]=useState(true);const [saving,setSaving]=useState("");const [error,setError]=useState("");const [message,setMessage]=useState("");
  const refresh=useCallback(async()=>{setLoading(true);setError("");try{const {data:auth,error:ae}=await supabase.auth.getUser();if(ae)throw ae;if(!auth.user){setUserId("");setApps([]);setAssociations([]);return;}setUserId(auth.user.id);
   const {data:reviewer,error:re}=await supabase.from("association_reviewers").select("*").eq("profile_id",auth.user.id);if(re)throw re;
