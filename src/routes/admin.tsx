@@ -43,6 +43,9 @@ export function AdminConsole() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!auth.user) { setAccess("signed_out"); return; }
+      const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
+      if (roleError) throw roleError;
+      if (!isAdmin) { setAccess("forbidden"); return; }
       const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (assuranceError) throw assuranceError;
       if (assurance.currentLevel !== "aal2") {
@@ -64,9 +67,6 @@ export function AdminConsole() {
         setAccess("mfa_required");
         return;
       }
-      const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
-      if (roleError) throw roleError;
-      if (!isAdmin) { setAccess("forbidden"); return; }
       const [{ data: associationData, error: associationError }, { data: routeData, error: routeError }, { data: vehicleData, error: vehicleError }] = await Promise.all([
         supabase.from("associations").select("*").order("town"),
         supabase.from("routes").select("*").order("pickup"),
