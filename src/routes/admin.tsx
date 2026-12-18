@@ -29,6 +29,12 @@ export function AdminConsole() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaChallengeId, setMfaChallengeId] = useState("");
+  const [mfaQrCode, setMfaQrCode] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaMode, setMfaMode] = useState<"enroll" | "challenge">("enroll");
 
   const refresh = useCallback(async () => {
     setAccess("loading");
@@ -39,7 +45,25 @@ export function AdminConsole() {
       if (!auth.user) { setAccess("signed_out"); return; }
       const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (assuranceError) throw assuranceError;
-      if (assurance.currentLevel !== "aal2") { setAccess("mfa_required"); return; }
+      if (assurance.currentLevel !== "aal2") {
+        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+        if (factorsError) throw factorsError;
+        const verifiedFactor = factors.totp.find((factor) => factor.status === "verified");
+        if (verifiedFactor) {
+          setMfaFactorId(verifiedFactor.id);
+          setMfaMode("challenge");
+        } else {
+          const pendingFactor = factors.totp.find((factor) => factor.status === "unverified");
+          if (pendingFactor) {
+            const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: pendingFactor.id });
+            if (removeError) throw removeError;
+          }
+          setMfaFactorId("");
+          setMfaMode("enroll");
+        }
+        setAccess("mfa_required");
+        return;
+      }
       const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
       if (roleError) throw roleError;
       if (!isAdmin) { setAccess("forbidden"); return; }
@@ -62,6 +86,60 @@ export function AdminConsole() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function enrollAdminMfa() {
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { data, error: enrollError } = await supabase.auth.mfa.enroll({
+        factorType: "totp", friendlyName: "BOOKA administrator authenticator",
+      });
+      if (enrollError) throw enrollError;
+      setMfaFactorId(data.id);
+      setMfaQrCode(data.totp.qr_code);
+      setMfaSecret(data.totp.secret);
+      setMfaMode("enroll");
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: data.id });
+      if (challengeError) throw challengeError;
+      setMfaChallengeId(challenge.id);
+      setMessage("Scan the QR code with an authenticator app, then enter the six-digit code.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not start authenticator setup."); }
+    finally { setSaving(false); }
+  }
+
+  async function startMfaChallenge() {
+    if (!mfaFactorId) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { data, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (challengeError) throw challengeError;
+      setMfaChallengeId(data.id);
+      setMessage("Enter the current six-digit code from your authenticator app.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not start authenticator challenge."); }
+    finally { setSaving(false); }
+  }
+
+  async function verifyAdminMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mfaFactorId || !mfaCode.trim()) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      let challengeId = mfaChallengeId;
+      if (!challengeId) {
+        const { data, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+        if (challengeError) throw challengeError;
+        challengeId = data.id;
+        setMfaChallengeId(challengeId);
+      }
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: mfaFactorId, challengeId, code: mfaCode.trim(),
+      });
+      if (verifyError) throw verifyError;
+      setMfaCode(""); setMfaQrCode(""); setMfaSecret(""); setMfaChallengeId("");
+      setMessage("Authenticator verified. Opening administration…");
+      await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : "The authenticator code could not be verified."); }
+    finally { setSaving(false); }
+  }
 
   async function createAssociation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
