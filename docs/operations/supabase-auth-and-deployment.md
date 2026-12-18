@@ -77,3 +77,23 @@ The workflow builds the Nitro Cloudflare Worker and runs `bunx nitro deploy --pr
 - Provision the first administrator account, enrol MFA, then register real associations, reviewer accounts and approved routes/vehicles.
 - Select and configure a payment provider (for example, PayFast or Paystack) and its server-side credentials/webhook verification. Cash is the only enabled payment method until this is completed.
 
+
+
+### First administrator bootstrap
+
+The first BOOKA administrator must be provisioned manually by a trusted project owner; the public app must never let a user grant themselves the administrator role.
+
+1. Create the first account after the SMS provider is production-ready, or create/invite the account through Supabase Auth.
+2. In **Supabase → Authentication → Users**, copy that user's Auth UUID.
+3. In **Supabase → SQL Editor**, run the following after replacing the placeholder with the intended administrator's UUID:
+
+```sql
+INSERT INTO public.user_roles (user_id, role)
+VALUES ('AUTH_USER_UUID', 'admin')
+ON CONFLICT DO NOTHING;
+```
+
+4. Sign in to BOOKA and open `/admin`. The page will guide the administrator through TOTP authenticator enrollment and a six-digit verification challenge.
+5. Only after the authenticator reaches AAL2 will the administration console load. Create and verify real association records, routes, reviewer accounts and vehicles before enabling pilot operations.
+
+Do not grant the admin role to a shared account. Keep the authenticator recovery material private and maintain a separate emergency owner account.
