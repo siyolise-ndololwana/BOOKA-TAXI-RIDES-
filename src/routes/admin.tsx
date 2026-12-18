@@ -4,6 +4,7 @@ import { ArrowLeft, CarFront, Check, LoaderCircle, Plus, ShieldCheck, Users } fr
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { LocationPicker } from "@/components/LocationPicker";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "BOOKA Administration" }, { name: "description", content: "Manage approved taxi associations, routes and association reviewers." }] }),
@@ -150,7 +151,7 @@ export function AdminConsole() {
   }
 
   return <main className="driver-shell">
-    <header className="driver-header"><Link to="/" className="driver-back"><ArrowLeft size={17}/> BOOKA</Link><span>ADMINISTRATION</span></header>
+    <header className="driver-header"><Link to="/" className="driver-back"><ArrowLeft size={17}/> BOOKA</Link><span>ADMINISTRATION</span><NotificationBell/></header>
     <section className="driver-hero"><span className="driver-kicker">PLATFORM OPERATIONS</span><h1>BOOKA administration.</h1><p>Manage association approval, route availability and reviewer access. Every change is protected by database permissions and recorded for audit.</p></section>
     {error && <div className="driver-alert driver-error" role="alert">{error}</div>}
     {message && <div className="driver-alert" role="status">{message}</div>}
