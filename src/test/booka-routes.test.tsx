@@ -99,7 +99,7 @@ describe("BOOKA route interaction smoke tests", () => {
     fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
     fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "0821234567" } });
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
-    expect(await screen.findByText(/Enter your phone number with country code/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Enter your phone number with country code/i)).toHaveLength(2);
     expect(mocks.signInWithOtp).not.toHaveBeenCalled();
   });
 
