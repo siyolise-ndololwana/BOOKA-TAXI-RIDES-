@@ -82,6 +82,36 @@ function makeSignedInDriverQuery(table: string) {
   return query;
 }
 
+function makeRideSearchQuery() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const travelDate = new Date(tomorrow);
+  travelDate.setHours(10, 0, 0, 0);
+  const ride = {
+    association_fare: 30,
+    availability_status: "available",
+    available_seats: 12,
+    depart_at: travelDate.toISOString(),
+    destination: "Makhanda",
+    driver_name: "Test Driver",
+    fare: 50,
+    listing_id: "listing-1",
+    listing_status: "scheduled",
+    make: "Toyota",
+    model: "Quantum",
+    pickup: "Fort Beaufort",
+    seat_capacity: 15,
+  };
+  const result = { data: [ride], error: null };
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "in", "limit", "ilike", "gte", "lt"]) {
+    query[method] = vi.fn(() => query);
+  }
+  query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return { query, travelDate };
+}
+
 describe("BOOKA route interaction smoke tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -133,6 +163,38 @@ describe("BOOKA route interaction smoke tests", () => {
       phone: "+27821234567", token: "123456", type: "sms",
     }));
     expect(await screen.findByText(/Your passenger account is verified/i)).toBeInTheDocument();
+  });
+
+  it("completes a passenger seat request through the booking RPC", async () => {
+    const { query, travelDate } = makeRideSearchQuery();
+    mocks.getSession.mockResolvedValue({
+      data: { session: { user: { id: "passenger-user" } } }, error: null,
+    });
+    mocks.from.mockReturnValue(query);
+    mocks.rpc.mockResolvedValue({
+      data: {
+        booking_id: "booking-1",
+        reference: "BK-0001",
+        response_deadline: new Date(Date.now() + 600000).toISOString(),
+        payment_id: null,
+        seats: 1,
+        status: "requested",
+      },
+      error: null,
+    });
+    render(<Index />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Travel date" }), {
+      target: { value: travelDate.toISOString().slice(0, 10) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Request seat/i }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("request_booking", {
+      p_listing_id: "listing-1",
+      p_seats: 1,
+      p_payment_method: "cash",
+    }));
+    expect(await screen.findByText("Your booking request is on its way.")).toBeInTheDocument();
+    expect(screen.getByText(/BK-0001/)).toBeInTheDocument();
   });
 
   it("keeps whole-taxi booking disabled and explains the pilot limitation", async () => {
