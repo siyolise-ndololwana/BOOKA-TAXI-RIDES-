@@ -126,7 +126,8 @@ export function DriverPortal() {
     if (file.size <= 0 || file.size > 10 * 1024 * 1024) { setError("Each document must be smaller than 10 MB."); return; }
     setSaving(true);
     const extension = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
-    const storagePath = userId + "/" + crypto.randomUUID() + "." + extension;
+    const uniqueId = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    const storagePath = userId + "/" + uniqueId + "." + extension;
     try {
       const { error: uploadError } = await supabase.storage.from("driver-verification").upload(storagePath, file, { upsert: false, contentType: file.type });
       if (uploadError) throw uploadError;
