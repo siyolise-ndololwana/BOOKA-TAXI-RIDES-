@@ -244,3 +244,12 @@
 .booka-notification-item>button{margin-top:7px;padding:0}
 .booka-notification-empty{display:flex;align-items:center;justify-content:center;gap:8px;padding:26px 14px;color:#8a958d;font-size:11px}
 @media(max-width:640px){.booka-notification-trigger{width:34px;height:34px}.booka-notification-popover{right:-95px;}}
+
+
+.admin-mfa-setup{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:18px;margin:16px 0;background:#f7faf5;border:1px solid #e5ece2;border-radius:12px}
+.admin-mfa-setup img{width:190px;height:190px;max-width:100%;object-fit:contain;background:#fff;border:8px solid #fff;border-radius:8px}
+.admin-mfa-setup>div{display:grid;gap:8px;max-width:320px}
+.admin-mfa-setup code{padding:10px;background:#fff;border:1px solid #e3e9e1;border-radius:8px;overflow-wrap:anywhere;font-size:12px}
+.admin-mfa-setup p{margin:0;color:#78847a;font-size:11px;line-height:1.5}
+.admin-mfa-form{display:grid;gap:12px;max-width:420px;margin-top:16px}
+.admin-mfa-form input{max-width:240px;letter-spacing:.25em;font-variant-numeric:tabular-nums}
