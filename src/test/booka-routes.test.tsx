@@ -41,6 +41,7 @@ import { Index } from "@/routes/index";
 import { DriverPortal } from "@/routes/driver";
 import { PassengerAccount } from "@/routes/my-bookings";
 import { AssociationReview } from "@/routes/association-review";
+import { AdminConsole } from "@/routes/admin";
 
 function setupAnonymousUser() {
   const emptyResult = { data: [], error: null };
@@ -500,6 +501,13 @@ describe("BOOKA route interaction smoke tests", () => {
       label: "Home",
       address: "12 Main Road, Fort Beaufort",
     });
+  });
+
+  it("keeps the administration console behind sign-in and MFA checks", async () => {
+    render(<AdminConsole />);
+    expect(await screen.findByRole("heading", { name: "Sign in required" })).toBeInTheDocument();
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it("shows the association reviewer sign-in gate to anonymous visitors", async () => {
