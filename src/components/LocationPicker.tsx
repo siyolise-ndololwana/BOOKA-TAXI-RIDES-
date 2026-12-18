@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MapPin, Search, X, LoaderCircle, Crosshair } from "lucide-react";
 
 type LeafletMap = {
   setView: (coords: [number, number], zoom: number) => LeafletMap;
   on: (event: string, callback: (event: { latlng: { lat: number; lng: number } }) => void) => void;
   remove: () => void;
+  invalidateSize?: () => void;
 };
 type LeafletMarker = { setLatLng: (coords: [number, number]) => LeafletMarker; addTo: (map: LeafletMap) => LeafletMarker };
 type LeafletApi = {
@@ -95,7 +96,7 @@ export function LocationPicker({ label, value, placeholder, onChange }: Props) {
     };
   }, [open]);
 
-  async function searchPlaces(event: React.FormEvent<HTMLFormElement>) {
+  async function searchPlaces(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!query.trim()) return;
     setLoading(true);
