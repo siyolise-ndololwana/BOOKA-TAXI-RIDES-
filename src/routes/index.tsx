@@ -10,6 +10,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import type { Session } from "@supabase/supabase-js";
 import { isValidOtp, isValidPhoneNumber, validateRideSearch } from "@/lib/booka-validation";
 import { LocationPicker } from "@/components/LocationPicker";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,6 +33,8 @@ function localDateString(date: Date) {
 export function Index() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [fromCoordinates, setFromCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [toCoordinates, setToCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [seats, setSeats] = useState(1);
   const [rideType, setRideType] = useState<"seat" | "group">("seat");
   const [travelDate, setTravelDate] = useState(localDateString(new Date()));
@@ -74,8 +77,8 @@ export function Index() {
   }, []);
 
   const visibleRides = useMemo(() => rides.filter((ride) =>
-    ride.available_seats !== null && ride.available_seats >= seats
-  ), [rides, seats]);
+    ride.available_seats !== null && ride.available_seats >= (rideType === "group" ? (ride.seat_capacity ?? 1) : seats)
+  ), [rides, seats, rideType]);
 
   async function searchRides(preserveConfirmation = false) {
     setError("");
@@ -92,15 +95,16 @@ export function Index() {
       const start = new Date(`${travelDate}T00:00:00`);
       const end = new Date(start);
       end.setDate(end.getDate() + 1);
-      const { data, error: queryError } = await supabase
-        .from("listing_availability")
-        .select("*")
-        .ilike("pickup", `%${from.trim()}%`)
-        .ilike("destination", `%${to.trim()}%`)
-        .gte("depart_at", start.toISOString())
-        .lt("depart_at", end.toISOString())
-        .gte("available_seats", seats)
-        .order("depart_at", { ascending: true });
+      const { data, error: queryError } = await supabase.rpc("search_booka_rides", {
+        p_pickup_text: from.trim(),
+        p_destination_text: to.trim(),
+        ...(fromCoordinates ? { p_pickup_latitude: fromCoordinates.latitude, p_pickup_longitude: fromCoordinates.longitude } : {}),
+        ...(toCoordinates ? { p_destination_latitude: toCoordinates.latitude, p_destination_longitude: toCoordinates.longitude } : {}),
+        p_departure_start: start.toISOString(),
+        p_departure_end: end.toISOString(),
+        p_seats: rideType === "group" ? 1 : seats,
+        p_radius_km: 20,
+      });
       if (queryError) throw queryError;
       setRides(data ?? []);
       if (!data?.length) setNotice("No available rides match that route and date yet. Try another date or route.");
@@ -115,6 +119,8 @@ export function Index() {
   function swapLocations() {
     setFrom(to);
     setTo(from);
+    setFromCoordinates(toCoordinates);
+    setToCoordinates(fromCoordinates);
   }
 
   async function sendOtp() {
@@ -178,7 +184,7 @@ export function Index() {
     try {
       const { data, error: rpcError } = await supabase.rpc("request_booking", {
         p_listing_id: ride.listing_id,
-        p_seats: seats,
+        p_seats: rideType === "group" ? (ride.seat_capacity ?? seats) : seats,
         p_payment_method: "cash",
       });
       if (rpcError) throw rpcError;
@@ -220,7 +226,7 @@ export function Index() {
         <nav className={menuOpen ? "main-nav nav-open" : "main-nav"}>
           <a className="nav-active" href="#book">Find a ride</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="/driver">Drive with BOOKA</a>
         </nav>
-        <div className="header-actions">
+        <div className="header-actions"><NotificationBell/>
           {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Sign in / Join BOOKA</button>}
         </div>
         <button className="mobile-menu" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
@@ -246,12 +252,12 @@ export function Index() {
           <div className="booking-heading"><div><span className="section-kicker">LET'S GET YOU THERE</span><h2>Where are you headed?</h2></div><span className="booking-step">01 <span>/ 02</span></span></div>
           <div className="ride-tabs" role="tablist" aria-label="Ride type">
             <button className={rideType === "seat" ? "ride-tab selected" : "ride-tab"} onClick={() => setRideType("seat")} role="tab" aria-selected={rideType === "seat"}><Users size={17}/> Book a seat</button>
-            <button className={rideType === "group" ? "ride-tab selected" : "ride-tab"} onClick={() => { setRideType("group"); setNotice("Whole-taxi bookings are not enabled in this passenger pilot yet."); }} role="tab" aria-selected={rideType === "group"}><CarFront size={18}/> Book a whole taxi <span className="coming-soon">COMING SOON</span></button>
+            <button className={rideType === "group" ? "ride-tab selected" : "ride-tab"} onClick={() => { setRideType("group"); setNotice("Whole-taxi requests reserve every seat in the selected vehicle."); }} role="tab" aria-selected={rideType === "group"}><CarFront size={18}/> Book a whole taxi</button>
           </div>
           <div className="booking-fields">
-            <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Pick-up location" placeholder="Type a town, suburb or address"/><LocationPicker label="pick-up" value={from} onChange={setFrom} placeholder="Map"/></span></label>
+            <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => { setFrom(e.target.value); setFromCoordinates(null); }} aria-label="Pick-up location" placeholder="Type a town, suburb or address"/><LocationPicker label="pick-up" value={from} onChange={setFrom} coordinates={fromCoordinates} onCoordinatesChange={setFromCoordinates} placeholder="Map"/></span></label>
             <button className="swap-button" onClick={swapLocations} aria-label="Swap pickup and destination"><ArrowDownUp size={17}/></button>
-            <label className="location-field"><span className="field-label">DESTINATION</span><span className="field-input"><MapPin size={17} className="destination-icon"/><input value={to} onChange={(e) => setTo(e.target.value)} aria-label="Destination" placeholder="Type a town, suburb or address"/><LocationPicker label="destination" value={to} onChange={setTo} placeholder="Map"/></span></label>
+            <label className="location-field"><span className="field-label">DESTINATION</span><span className="field-input"><MapPin size={17} className="destination-icon"/><input value={to} onChange={(e) => { setTo(e.target.value); setToCoordinates(null); }} aria-label="Destination" placeholder="Type a town, suburb or address"/><LocationPicker label="destination" value={to} onChange={setTo} coordinates={toCoordinates} onCoordinatesChange={setToCoordinates} placeholder="Map"/></span></label>
             <label className="date-field"><span className="field-label">TRAVEL DATE</span><span className="field-input"><CalendarDays size={17}/><input type="date" value={travelDate} min={localDateString(new Date())} onChange={(e) => setTravelDate(e.target.value)} aria-label="Travel date"/><ChevronDown size={15} className="select-chevron"/></span></label>
             <div className="seats-field"><span className="field-label">SEATS</span><div className="seat-counter"><button onClick={() => setSeats(Math.max(1,seats-1))} aria-label="Remove one seat" disabled={seats<=1}><Minus size={15}/></button><strong>{seats}</strong><button onClick={() => setSeats(Math.min(6,seats+1))} aria-label="Add one seat" disabled={seats>=6}><Plus size={15}/></button></div></div>
           </div>
@@ -274,7 +280,7 @@ export function Index() {
               <div className="trip-driver"><div className="driver-avatar">{(ride.driver_name ?? "D").split(" ").map((part) => part[0]).join("").slice(0,2)}</div><div><strong>{ride.driver_name ?? "Verified driver"} <ShieldCheck size={13}/></strong><span>{ride.make} {ride.model}</span></div></div>
               <div className="trip-seats"><strong>{ride.available_seats} seats</strong><span>of {ride.seat_capacity} available</span></div>
               <div className="trip-price"><strong>{ride.fare === null ? "Fare TBC" : `R${Number(ride.fare).toFixed(2)}`}</strong><span>per seat</span></div>
-              <button className="trip-book" onClick={() => requestRide(ride)} disabled={bookingLoading || ride.availability_status === "full"}>{bookingLoading ? "Sending…" : "Request seat"} <ArrowRight size={15}/></button>
+              <button className="trip-book" onClick={() => requestRide(ride)} disabled={bookingLoading || ride.availability_status === "full"}>{bookingLoading ? "Sending…" : rideType === "group" ? "Request whole taxi" : "Request seat"} <ArrowRight size={15}/></button>
             </article>
           )) : <div className="empty-state"><Search size={24}/><strong>{searched ? "No available rides found." : "Your next ride starts here."}</strong><span>{searched ? "Try another travel date, route or seat count." : "Search the live BOOKA listings for your route."}</span></div>}
         </div>

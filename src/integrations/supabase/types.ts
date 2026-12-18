@@ -235,6 +235,12 @@ export type Database = {
           },
         ]
       }
+      driver_documents: {
+        Row: { id: string; driver_profile_id: string; document_type: string; storage_path: string; original_filename: string; mime_type: string; file_size_bytes: number; status: string; reviewer_profile_id: string | null; review_notes: string | null; created_at: string; updated_at: string; reviewed_at: string | null }
+        Insert: { id?: string; driver_profile_id: string; document_type: string; storage_path: string; original_filename: string; mime_type: string; file_size_bytes: number; status?: string; reviewer_profile_id?: string | null; review_notes?: string | null; created_at?: string; updated_at?: string; reviewed_at?: string | null }
+        Update: { id?: string; driver_profile_id?: string; document_type?: string; storage_path?: string; original_filename?: string; mime_type?: string; file_size_bytes?: number; status?: string; reviewer_profile_id?: string | null; review_notes?: string | null; created_at?: string; updated_at?: string; reviewed_at?: string | null }
+        Relationships: []
+      }
       listings: {
         Row: {
           created_at: string
@@ -283,6 +289,12 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notifications: {
+        Row: { id: string; recipient_profile_id: string; title: string; body: string; entity_type: string | null; entity_id: string | null; created_at: string; read_at: string | null }
+        Insert: { id?: string; recipient_profile_id: string; title: string; body: string; entity_type?: string | null; entity_id?: string | null; created_at?: string; read_at?: string | null }
+        Update: { id?: string; recipient_profile_id?: string; title?: string; body?: string; entity_type?: string | null; entity_id?: string | null; created_at?: string; read_at?: string | null }
+        Relationships: []
       }
       payments: {
         Row: {
@@ -397,6 +409,7 @@ export type Database = {
       plans: {
         Row: {
           active: boolean
+          admin_approved: boolean
           created_at: string
           currency: string
           id: string
@@ -407,6 +420,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          admin_approved?: boolean
           created_at?: string
           currency?: string
           id?: string
@@ -604,52 +618,11 @@ export type Database = {
         ]
       }
       routes: {
-        Row: {
-          approved: boolean
-          association_fare: number
-          association_id: string
-          created_at: string
-          destination: string
-          id: string
-          max_fare: number
-          min_fare: number
-          pickup: string
-          updated_at: string
-        }
+        Row: { approved: boolean; association_fare: number; association_id: string; created_at: string; destination: string; destination_latitude: number | null; destination_longitude: number | null; id: string; max_fare: number; min_fare: number; pickup: string; pickup_latitude: number | null; pickup_longitude: number | null; updated_at: string }
         ComputedFields: never
-        Insert: {
-          approved?: boolean
-          association_fare: number
-          association_id: string
-          created_at?: string
-          destination: string
-          id?: string
-          max_fare: number
-          min_fare: number
-          pickup: string
-          updated_at?: string
-        }
-        Update: {
-          approved?: boolean
-          association_fare?: number
-          association_id?: string
-          created_at?: string
-          destination?: string
-          id?: string
-          max_fare?: number
-          min_fare?: number
-          pickup?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "routes_association_id_fkey"
-            columns: ["association_id"]
-            isOneToOne: false
-            referencedRelation: "associations"
-            referencedColumns: ["id"]
-          },
-        ]
+        Insert: { approved?: boolean; association_fare: number; association_id: string; created_at?: string; destination: string; destination_latitude?: number | null; destination_longitude?: number | null; id?: string; max_fare: number; min_fare: number; pickup: string; pickup_latitude?: number | null; pickup_longitude?: number | null; updated_at?: string }
+        Update: { approved?: boolean; association_fare?: number; association_id?: string; created_at?: string; destination?: string; destination_latitude?: number | null; destination_longitude?: number | null; id?: string; max_fare?: number; min_fare?: number; pickup?: string; pickup_latitude?: number | null; pickup_longitude?: number | null; updated_at?: string }
+        Relationships: [{ foreignKeyName: "routes_association_id_fkey"; columns: ["association_id"]; isOneToOne: false; referencedRelation: "associations"; referencedColumns: ["id"] }]
       }
       saved_pickups: {
         Row: {
@@ -762,49 +735,11 @@ export type Database = {
         Relationships: []
       }
       vehicles: {
-        Row: {
-          active: boolean
-          created_at: string
-          driver_profile_id: string
-          id: string
-          make: string
-          model: string
-          registration: string
-          seat_capacity: number
-          updated_at: string
-        }
+        Row: { active: boolean; admin_approved: boolean; created_at: string; driver_profile_id: string; id: string; make: string; model: string; registration: string; seat_capacity: number; updated_at: string }
         ComputedFields: never
-        Insert: {
-          active?: boolean
-          created_at?: string
-          driver_profile_id: string
-          id?: string
-          make: string
-          model: string
-          registration: string
-          seat_capacity: number
-          updated_at?: string
-        }
-        Update: {
-          active?: boolean
-          created_at?: string
-          driver_profile_id?: string
-          id?: string
-          make?: string
-          model?: string
-          registration?: string
-          seat_capacity?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vehicles_driver_profile_id_fkey"
-            columns: ["driver_profile_id"]
-            isOneToOne: false
-            referencedRelation: "drivers"
-            referencedColumns: ["profile_id"]
-          },
-        ]
+        Insert: { active?: boolean; admin_approved?: boolean; created_at?: string; driver_profile_id: string; id?: string; make: string; model: string; registration: string; seat_capacity: number; updated_at?: string }
+        Update: { active?: boolean; admin_approved?: boolean; created_at?: string; driver_profile_id?: string; id?: string; make?: string; model?: string; registration?: string; seat_capacity?: number; updated_at?: string }
+        Relationships: [{ foreignKeyName: "vehicles_driver_profile_id_fkey"; columns: ["driver_profile_id"]; isOneToOne: false; referencedRelation: "drivers"; referencedColumns: ["profile_id"] }]
       }
     }
     Views: {
@@ -853,6 +788,7 @@ export type Database = {
         Args: { _association_id: string }
         Returns: boolean
       }
+      mark_cash_payment_received: { Args: { p_booking_id: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       publish_listing: {
         Args: {
@@ -875,6 +811,8 @@ export type Database = {
         Args: { p_booking_id: string; p_decision: string }
         Returns: string
       }
+      review_driver_document: { Args: { p_decision: string; p_document_id: string; p_notes?: string | null }; Returns: undefined }
+      search_booka_rides: { Args: { p_departure_end?: string; p_departure_start?: string; p_destination_latitude?: number; p_destination_longitude?: number; p_destination_text: string; p_pickup_latitude?: number; p_pickup_longitude?: number; p_pickup_text: string; p_radius_km?: number; p_seats?: number }; Returns: Database["public"]["Views"]["listing_availability"]["Row"][] }
       review_driver_application: {
         Args: {
           p_decision: string

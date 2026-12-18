@@ -112,10 +112,10 @@ function makeRideSearchQuery() {
   }
   query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
-  return { query, travelDate };
+  return { query, travelDate, ride };
 }
 
-function makeVerifiedDriverQuery(table: string) {
+function makeVerifiedDriverQuery(table: string, bookingStatus = "requested") {
   const driver = {
     profile_id: "driver-user", association_id: "association-1", verification_status: "verified",
     id_number_masked: "********1234", prdp_number: "PRDP-123", operating_licence_number: "OL-123",
@@ -129,7 +129,7 @@ function makeVerifiedDriverQuery(table: string) {
   };
   const vehicle = {
     id: "vehicle-1", driver_profile_id: "driver-user", registration: "ABC123EC",
-    make: "Toyota", model: "Quantum", seat_capacity: 15, active: true,
+    make: "Toyota", model: "Quantum", seat_capacity: 15, active: true, admin_approved: true,
     created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z",
   };
   const route = {
@@ -144,7 +144,7 @@ function makeVerifiedDriverQuery(table: string) {
   };
   const booking = {
     id: "booking-1", reference: "BK-0001", listing_id: "listing-1",
-    seats: 2, status: "requested", response_deadline: "2027-01-01T09:00:00.000Z",
+    seats: 2, payment_method: "cash", cash_paid: false, status: bookingStatus, response_deadline: "2027-01-01T09:00:00.000Z",
   };
   const rows: Record<string, unknown[]> = {
     associations: [association], vehicles: [vehicle], routes: [route],
@@ -252,13 +252,16 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it("queries live listings for a valid passenger search", async () => {
+  it("searches live routes through the coordinate-aware ride search RPC", async () => {
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
     render(<Index />);
     fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: "Fort Beaufort" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), { target: { value: "Makhanda" } });
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
     expect(await screen.findByText("No available rides found.")).toBeInTheDocument();
-    expect(mocks.from).toHaveBeenCalledWith("listing_availability");
+    expect(mocks.rpc).toHaveBeenCalledWith("search_booka_rides", expect.objectContaining({
+      p_pickup_text: "Fort Beaufort", p_destination_text: "Makhanda", p_seats: 1, p_radius_km: 20,
+    }));
   });
 
   it("sends an OTP request only after a valid international phone number is entered", async () => {
@@ -285,22 +288,18 @@ describe("BOOKA route interaction smoke tests", () => {
   });
 
   it("completes a passenger seat request through the booking RPC", async () => {
-    const { query, travelDate } = makeRideSearchQuery();
+    const { query, travelDate, ride } = makeRideSearchQuery();
     mocks.getSession.mockResolvedValue({
       data: { session: { user: { id: "passenger-user" } } }, error: null,
     });
     mocks.from.mockReturnValue(query);
-    mocks.rpc.mockResolvedValue({
-      data: {
-        booking_id: "booking-1",
-        reference: "BK-0001",
-        response_deadline: new Date(Date.now() + 600000).toISOString(),
-        payment_id: null,
-        seats: 1,
-        status: "requested",
-      },
-      error: null,
-    });
+    mocks.rpc.mockImplementation((fn: string) => Promise.resolve(fn === "search_booka_rides"
+      ? { data: [ride], error: null }
+      : { data: {
+          booking_id: "booking-1", reference: "BK-0001",
+          response_deadline: new Date(Date.now() + 600000).toISOString(),
+          payment_id: null, seats: 1, status: "requested",
+        }, error: null }));
     render(<Index />);
     fireEvent.change(screen.getByLabelText("Travel date"), {
       target: { value: new Date(travelDate.getTime() - travelDate.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
@@ -318,10 +317,28 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(screen.getByText(/BK-0001/)).toBeInTheDocument();
   });
 
-  it("keeps whole-taxi booking disabled and explains the pilot limitation", async () => {
+  it("requests every seat when a passenger books a whole taxi", async () => {
+    const { travelDate, ride } = makeRideSearchQuery();
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "passenger-user" } } }, error: null });
+    mocks.rpc.mockImplementation((fn: string) => Promise.resolve(fn === "search_booka_rides"
+      ? { data: [{ ...ride, available_seats: 15 }], error: null }
+      : { data: { booking_id: "group-booking", reference: "BK-GROUP", response_deadline: new Date(Date.now()+600000).toISOString(), payment_id: null, seats: 15, status: "requested" }, error: null }));
     render(<Index />);
     fireEvent.click(screen.getByRole("tab", { name: /Book a whole taxi/i }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Whole-taxi bookings are not enabled");
+    fireEvent.change(screen.getByLabelText("Travel date"), { target: { value: new Date(travelDate.getTime()-travelDate.getTimezoneOffset()*60000).toISOString().slice(0,10) } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: "Fort Beaufort" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), { target: { value: "Makhanda" } });
+    fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Request whole taxi/i }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("request_booking", {
+      p_listing_id: "listing-1", p_seats: 15, p_payment_method: "cash",
+    }));
+  });
+
+  it("explains whole-taxi requests and keeps the booking action available", async () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("tab", { name: /Book a whole taxi/i }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Whole-taxi requests reserve every seat");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
@@ -415,6 +432,16 @@ describe("BOOKA route interaction smoke tests", () => {
       active: false,
     }));
     expect(await screen.findByText(/Vehicle saved. It remains inactive/i)).toBeInTheDocument();
+  });
+
+  it("lets the assigned driver record cash received for an accepted booking", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table, "accepted"));
+    mocks.rpc.mockResolvedValue({ data: { booking_id: "booking-1", payment_id: "payment-1", amount: 160, status: "confirmed" }, error: null });
+    render(<DriverPortal />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark cash received" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("mark_cash_payment_received", { p_booking_id: "booking-1" }));
+    expect(await screen.findByText("Cash payment of R160.00 recorded successfully.")).toBeInTheDocument();
   });
 
   it("allows the verified driver to mark a published trip completed", async () => {

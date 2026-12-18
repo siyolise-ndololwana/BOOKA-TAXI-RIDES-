@@ -22,6 +22,8 @@ type Props = {
   value: string;
   placeholder: string;
   onChange: (value: string) => void;
+  onCoordinatesChange?: (value: { latitude: number; longitude: number } | null) => void;
+  coordinates?: { latitude: number; longitude: number } | null;
 };
 
 let leafletPromise: Promise<void> | null = null;
@@ -54,7 +56,7 @@ function loadLeaflet() {
   return leafletPromise;
 }
 
-export function LocationPicker({ label, value, placeholder, onChange }: Props) {
+export function LocationPicker({ label, value, placeholder, onChange, onCoordinatesChange, coordinates }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(value);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -71,7 +73,9 @@ export function LocationPicker({ label, value, placeholder, onChange }: Props) {
     void loadLeaflet().then(() => {
       if (cancelled || !mapElement.current || !window.L) return;
       const L = window.L;
-      const map = L.map(mapElement.current).setView([-32.78, 26.63], 7);
+      const initial = coordinates ? [coordinates.latitude, coordinates.longitude] as [number, number] : [-32.78, 26.63] as [number, number];
+      const map = L.map(mapElement.current).setView(initial, coordinates ? 14 : 7);
+      if (coordinates) { selectedRef.current = { lat: coordinates.latitude, lon: coordinates.longitude }; markerRef.current = L.marker(initial).addTo(map); }
       mapRef.current = map;
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
@@ -130,6 +134,7 @@ export function LocationPicker({ label, value, placeholder, onChange }: Props) {
   function confirmLocation() {
     if (!query.trim()) return;
     onChange(query.trim());
+    onCoordinatesChange?.(selectedRef.current ? { latitude: selectedRef.current.lat, longitude: selectedRef.current.lon } : null);
     setOpen(false);
   }
 
@@ -147,7 +152,7 @@ export function LocationPicker({ label, value, placeholder, onChange }: Props) {
             </header>
             <form className="location-picker-search" onSubmit={searchPlaces}>
               <Search size={17}/>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a town, suburb, street or landmark" aria-label="Search for a place"/>
+              <input value={query} onChange={(event) => { setQuery(event.target.value); selectedRef.current = null; }} placeholder="Search a town, suburb, street or landmark" aria-label="Search for a place"/>
               <button type="submit" disabled={loading}>{loading ? <LoaderCircle className="spin" size={17}/> : "Search"}</button>
             </form>
             {results.length > 0 && <div className="location-picker-results">{results.map((result) => <button type="button" key={result.lat + result.lon} onClick={() => chooseResult(result)}><MapPin size={15}/><span>{result.display_name}</span></button>)}</div>}

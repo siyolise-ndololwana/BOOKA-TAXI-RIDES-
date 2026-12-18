@@ -45,12 +45,26 @@ Set these variables in the actual hosting provider's environment configuration:
 
 Never expose a Supabase secret/service-role key in browser code or any variable prefixed with `VITE_`.
 
+### Cloudflare Workers deployment
+
+A manual deployment workflow is prepared at **Actions → Deploy BOOKA to Cloudflare Workers**. Before running it, add these GitHub repository secrets:
+
+- `CLOUDFLARE_API_TOKEN` — token with permission to deploy Workers for the target account.
+- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID.
+
+The workflow builds the Nitro Cloudflare Worker and runs `bunx nitro deploy --prebuilt`. After the first successful deployment, set the resulting production origin as the Supabase Auth Site URL and allowed redirect origin. Do not run deployment until the Cloudflare account and intended production domain are confirmed.
+
 ## Database deployment and tests
 
 - Apply the ordered SQL migrations in `supabase/migrations/`.
-- The database uses RLS on all 19 public tables.
+- The database uses RLS on all public application tables, including private driver-document metadata and recipient-scoped notifications.
 - The public trip-availability view uses invoker security; seat counts are calculated by a restricted aggregate helper in the non-exposed `private` schema.
 - Passenger bookings are created through the `request_booking` RPC, not direct table inserts.
+- Passenger map selections retain coordinates. `search_booka_rides` matches route endpoints within a 20 km radius when approved route coordinates exist, and falls back to text matching for legacy routes.
+- Driver evidence is stored in the private `driver-verification` Storage bucket (PDF/JPG/PNG, 10 MB maximum). Object paths are owner-scoped; association reviewers and AAL2 admins receive authorised read access only. Signed URLs are short-lived.
+- Vehicles require administrator approval before a driver can activate them or publish a departure. The database enforces this independently of the UI.
+- In-app notifications are created for booking requests, booking decisions, document submissions, document reviews and cash collection confirmations. Recipients alone can read their notifications and mark them as read.
+- For the cash MVP, only the assigned driver can record a cash fare after a booking is accepted. The transaction creates a confirmed cash payment ledger entry, marks the booking as paid, writes an audit event and notifies the passenger. This is a record of cash collected in person, not an online payment gateway.
 - Existing automated UI/unit tests run in GitHub Actions. The live database test suite also exercises auth-user profile creation, driver application, reviewer approval, vehicle registration, trip publishing, public seat availability, booking privacy, overbooking prevention, driver acceptance, and trip completion inside a rolled-back transaction.
 
 ## Remaining production gates
@@ -58,5 +72,8 @@ Never expose a Supabase secret/service-role key in browser code or any variable 
 - SMS provider credentials and phone-provider enablement.
 - Production app hostname and hosting environment variables.
 - Real association/reviewer onboarding and approved routes.
-- Secure driver document upload and evidence review.
-- Payment-provider integration (cash remains the live MVP method; card payments are not enabled).
+- Verify the SMS provider end-to-end. If Twilio returns error `572006`, the provider is rejecting the configured SMS template for the trial account. Resolve the template/provider restriction in Twilio or move to an approved production messaging configuration; do not bypass provider safeguards.
+- Production app hostname and hosting environment variables.
+- Provision the first administrator account, enrol MFA, then register real associations, reviewer accounts and approved routes/vehicles.
+- Select and configure a payment provider (for example, PayFast or Paystack) and its server-side credentials/webhook verification. Cash is the only enabled payment method until this is completed.
+
