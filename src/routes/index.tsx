@@ -46,6 +46,7 @@ export function Index() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authStep, setAuthStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [otp, setOtp] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
@@ -148,6 +149,9 @@ export function Index() {
       });
       if (verifyError) throw verifyError;
       setSession(data.session);
+      if (displayName.trim()) {
+        await supabase.from("profiles").update({ display_name: displayName.trim() }).eq("id", data.user.id).is("display_name", null);
+      }
       setAuthOpen(false);
       setAuthStep("phone");
       setOtp("");
@@ -217,7 +221,7 @@ export function Index() {
           <a className="nav-active" href="#book">Find a ride</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="/driver">Drive with BOOKA</a>
         </nav>
         <div className="header-actions">
-          {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Passenger sign in</button>}
+          {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Sign in / Join BOOKA</button>}
         </div>
         <button className="mobile-menu" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
       </header>
@@ -291,8 +295,8 @@ export function Index() {
           <button className="auth-close" onClick={() => setAuthOpen(false)} aria-label="Close sign in"><X size={18}/></button>
           <div className="auth-icon"><LockKeyhole size={23}/></div><span className="section-kicker">PASSENGER ACCOUNT</span>
           <h2 id="auth-title">{authStep === "phone" ? "Sign in with your phone." : "Enter your verification code."}</h2>
-          <p>{authStep === "phone" ? "We'll send you a one-time code by SMS to verify your number." : `Enter the six-digit code sent to ${phone}.`}</p>
-          {authStep === "phone" ? <label className="auth-label">PHONE NUMBER<input autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+27 82 123 4567" /></label> : <label className="auth-label">SMS CODE<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g,""))} placeholder="123456"/></label>}
+          <p>{authStep === "phone" ? "New to BOOKA? Your passenger account is created after you verify your phone. Already registered? The same steps sign you in." : `Enter the six-digit code sent to ${phone}.`}</p>
+          {authStep === "phone" ? <><label className="auth-label">YOUR NAME (OPTIONAL)<input autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your full name" /></label><label className="auth-label">PHONE NUMBER<input autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+27 82 123 4567" /></label></> : <label className="auth-label">SMS CODE<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g,""))} placeholder="123456"/></label>}
           {error && <div className="notice error-notice">{error}</div>}
           <button className="search-button" onClick={authStep === "phone" ? sendOtp : verifyOtp} disabled={authLoading}>{authLoading ? "Please wait…" : authStep === "phone" ? "Send verification code" : "Verify and continue"} <ArrowRight size={16}/></button>
           {authStep === "otp" && <button className="auth-back" onClick={() => { setAuthStep("phone"); setOtp(""); setError(""); }}>Use a different number</button>}
