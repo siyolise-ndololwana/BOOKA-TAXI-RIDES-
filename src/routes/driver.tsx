@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, CarFront, CheckCircle2, Clock3, LoaderCircle, Plus, ShieldCheck, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { isValidVehicleCapacity, validateDriverApplication, validateTripInput } from "@/lib/booka-validation";
 
 export const Route = createFileRoute("/driver")({
   head: () => ({ meta: [{ title: "BOOKA Driver Portal" }, { name: "description", content: "Apply, manage vehicles and trips, and respond to BOOKA passenger requests." }] }),
@@ -91,7 +92,10 @@ function DriverPortal() {
   const vehicleById = useMemo(() => new Map(vehicles.map((vehicle) => [vehicle.id, vehicle])), [vehicles]);
 
   async function submitApplication(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError(""); setMessage("");
+    event.preventDefault(); setError(""); setMessage("");
+    const validationError = validateDriverApplication(application);
+    if (validationError) { setError(validationError); return; }
+    setSaving(true);
     try {
       const { error: rpcError } = await supabase.rpc("create_driver_application", {
         p_association_id: application.associationId,
@@ -109,7 +113,12 @@ function DriverPortal() {
 
   async function addVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!userId) return;
-    setSaving(true); setError(""); setMessage("");
+    setError(""); setMessage("");
+    if (!vehicleForm.registration.trim() || !vehicleForm.make.trim() || !vehicleForm.model.trim() || !isValidVehicleCapacity(vehicleForm.capacity)) {
+      setError("Enter the registration, make, model and a whole-number seat capacity from 1 to 32.");
+      return;
+    }
+    setSaving(true);
     try {
       const { error: insertError } = await supabase.from("vehicles").insert({
         driver_profile_id: userId,
@@ -138,7 +147,10 @@ function DriverPortal() {
   }
 
   async function publishTrip(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError(""); setMessage("");
+    event.preventDefault(); setError(""); setMessage("");
+    const validationError = validateTripInput(tripForm);
+    if (validationError) { setError(validationError); return; }
+    setSaving(true);
     try {
       const { error: rpcError } = await supabase.rpc("publish_listing", {
         p_vehicle_id: tripForm.vehicleId,
