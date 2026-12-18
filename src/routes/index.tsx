@@ -280,7 +280,7 @@ export function Index() {
               <div className="trip-driver"><div className="driver-avatar">{(ride.driver_name ?? "D").split(" ").map((part) => part[0]).join("").slice(0,2)}</div><div><strong>{ride.driver_name ?? "Verified driver"} <ShieldCheck size={13}/></strong><span>{ride.make} {ride.model}</span></div></div>
               <div className="trip-seats"><strong>{ride.available_seats} seats</strong><span>of {ride.seat_capacity} available</span></div>
               <div className="trip-price"><strong>{ride.fare === null ? "Fare TBC" : `R${Number(ride.fare).toFixed(2)}`}</strong><span>per seat</span></div>
-              <button className="trip-book" onClick={() => requestRide(ride)} disabled={bookingLoading || ride.availability_status === "full"}>{bookingLoading ? "Sending…" : "Request seat"} <ArrowRight size={15}/></button>
+              <button className="trip-book" onClick={() => requestRide(ride)} disabled={bookingLoading || ride.availability_status === "full"}>{bookingLoading ? "Sending…" : rideType === "group" ? "Request whole taxi" : "Request seat"} <ArrowRight size={15}/></button>
             </article>
           )) : <div className="empty-state"><Search size={24}/><strong>{searched ? "No available rides found." : "Your next ride starts here."}</strong><span>{searched ? "Try another travel date, route or seat count." : "Search the live BOOKA listings for your route."}</span></div>}
         </div>
