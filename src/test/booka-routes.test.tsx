@@ -64,6 +64,24 @@ function setupAnonymousUser() {
   mocks.rpc.mockReset();
 }
 
+function makeSignedInDriverQuery(table: string) {
+  const association = {
+    id: "association-1",
+    name: "Fort Beaufort Taxi Association",
+    town: "Fort Beaufort",
+    is_approved: true,
+  };
+  const result = table === "associations" ? { data: [association], error: null } : { data: [], error: null };
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "in", "limit", "ilike", "gte", "lt", "insert", "update", "delete"]) {
+    query[method] = vi.fn(() => query);
+  }
+  query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: null, error: null }));
+  query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return query;
+}
+
 describe("BOOKA route interaction smoke tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -138,6 +156,40 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(await screen.findByRole("heading", { name: "Sign in to continue" })).toBeInTheDocument();
     expect(mocks.from).not.toHaveBeenCalled();
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a full national ID number before submitting a driver application", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeSignedInDriverQuery(table));
+    render(<DriverPortal />);
+    await screen.findByRole("heading", { name: "Apply to become a BOOKA driver" });
+    fireEvent.change(screen.getByLabelText("Taxi association"), { target: { value: "association-1" } });
+    fireEvent.change(screen.getByPlaceholderText("********1234"), { target: { value: "1".repeat(13) } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit driver application" }));
+    expect(await screen.findByText(/Do not enter your full 13-digit South African ID number/i)).toBeInTheDocument();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("submits a consented masked driver application through the expected RPC", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeSignedInDriverQuery(table));
+    mocks.rpc.mockResolvedValue({ error: null });
+    render(<DriverPortal />);
+    await screen.findByRole("heading", { name: "Apply to become a BOOKA driver" });
+    fireEvent.change(screen.getByLabelText("Taxi association"), { target: { value: "association-1" } });
+    fireEvent.change(screen.getByPlaceholderText("********1234"), { target: { value: "********1234" } });
+    fireEvent.change(screen.getByPlaceholderText("Your PrDP reference"), { target: { value: "PRDP-123" } });
+    fireEvent.change(screen.getByPlaceholderText("Your operating licence reference"), { target: { value: "OL-123" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Submit driver application" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("create_driver_application", {
+      p_association_id: "association-1",
+      p_id_number_masked: "********1234",
+      p_prdp_number: "PRDP-123",
+      p_operating_licence_number: "OL-123",
+      p_consent_accepted: true,
+    }));
+    expect(await screen.findByText(/Your driver application has been submitted/i)).toBeInTheDocument();
   });
 
   it("shows the passenger account sign-in gate to anonymous visitors", async () => {
