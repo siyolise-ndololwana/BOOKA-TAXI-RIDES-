@@ -63,7 +63,8 @@ The workflow builds the Nitro Cloudflare Worker and runs `bunx nitro deploy --pr
 - Passenger map selections retain coordinates. `search_booka_rides` matches route endpoints within a 20 km radius when approved route coordinates exist, and falls back to text matching for legacy routes.
 - Driver evidence is stored in the private `driver-verification` Storage bucket (PDF/JPG/PNG, 10 MB maximum). Object paths are owner-scoped; association reviewers and AAL2 admins receive authorised read access only. Signed URLs are short-lived.
 - Vehicles require administrator approval before a driver can activate them or publish a departure. The database enforces this independently of the UI.
-- In-app notifications are created for booking requests, booking decisions, document submissions and document reviews. Recipients alone can read their notifications and mark them as read.
+- In-app notifications are created for booking requests, booking decisions, document submissions, document reviews and cash collection confirmations. Recipients alone can read their notifications and mark them as read.
+- For the cash MVP, only the assigned driver can record a cash fare after a booking is accepted. The transaction creates a confirmed cash payment ledger entry, marks the booking as paid, writes an audit event and notifies the passenger. This is a record of cash collected in person, not an online payment gateway.
 - Existing automated UI/unit tests run in GitHub Actions. The live database test suite also exercises auth-user profile creation, driver application, reviewer approval, vehicle registration, trip publishing, public seat availability, booking privacy, overbooking prevention, driver acceptance, and trip completion inside a rolled-back transaction.
 
 ## Remaining production gates
