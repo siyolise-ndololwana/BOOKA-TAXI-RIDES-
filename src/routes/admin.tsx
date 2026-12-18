@@ -29,6 +29,12 @@ export function AdminConsole() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaChallengeId, setMfaChallengeId] = useState("");
+  const [mfaQrCode, setMfaQrCode] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaMode, setMfaMode] = useState<"enroll" | "challenge">("enroll");
 
   const refresh = useCallback(async () => {
     setAccess("loading");
@@ -37,12 +43,30 @@ export function AdminConsole() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!auth.user) { setAccess("signed_out"); return; }
-      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assuranceError) throw assuranceError;
-      if (assurance.currentLevel !== "aal2") { setAccess("mfa_required"); return; }
       const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
       if (roleError) throw roleError;
       if (!isAdmin) { setAccess("forbidden"); return; }
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) throw assuranceError;
+      if (assurance.currentLevel !== "aal2") {
+        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+        if (factorsError) throw factorsError;
+        const verifiedFactor = factors.totp.find((factor) => factor.status === "verified");
+        if (verifiedFactor) {
+          setMfaFactorId(verifiedFactor.id);
+          setMfaMode("challenge");
+        } else {
+          const pendingFactor = factors.totp.find((factor) => (factor.status as string) === "unverified");
+          if (pendingFactor) {
+            const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: pendingFactor.id });
+            if (removeError) throw removeError;
+          }
+          setMfaFactorId("");
+          setMfaMode("enroll");
+        }
+        setAccess("mfa_required");
+        return;
+      }
       const [{ data: associationData, error: associationError }, { data: routeData, error: routeError }, { data: vehicleData, error: vehicleError }] = await Promise.all([
         supabase.from("associations").select("*").order("town"),
         supabase.from("routes").select("*").order("pickup"),
@@ -62,6 +86,60 @@ export function AdminConsole() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function enrollAdminMfa() {
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { data, error: enrollError } = await supabase.auth.mfa.enroll({
+        factorType: "totp", friendlyName: "BOOKA administrator authenticator",
+      });
+      if (enrollError) throw enrollError;
+      setMfaFactorId(data.id);
+      setMfaQrCode(data.totp.qr_code);
+      setMfaSecret(data.totp.secret);
+      setMfaMode("enroll");
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: data.id });
+      if (challengeError) throw challengeError;
+      setMfaChallengeId(challenge.id);
+      setMessage("Scan the QR code with an authenticator app, then enter the six-digit code.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not start authenticator setup."); }
+    finally { setSaving(false); }
+  }
+
+  async function startMfaChallenge() {
+    if (!mfaFactorId) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { data, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (challengeError) throw challengeError;
+      setMfaChallengeId(data.id);
+      setMessage("Enter the current six-digit code from your authenticator app.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not start authenticator challenge."); }
+    finally { setSaving(false); }
+  }
+
+  async function verifyAdminMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mfaFactorId || !mfaCode.trim()) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      let challengeId = mfaChallengeId;
+      if (!challengeId) {
+        const { data, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+        if (challengeError) throw challengeError;
+        challengeId = data.id;
+        setMfaChallengeId(challengeId);
+      }
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: mfaFactorId, challengeId, code: mfaCode.trim(),
+      });
+      if (verifyError) throw verifyError;
+      setMfaCode(""); setMfaQrCode(""); setMfaSecret(""); setMfaChallengeId("");
+      setMessage("Authenticator verified. Opening administration…");
+      await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : "The authenticator code could not be verified."); }
+    finally { setSaving(false); }
+  }
 
   async function createAssociation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
@@ -105,6 +183,8 @@ export function AdminConsole() {
         association_id: routeForm.associationId, pickup: routeForm.pickup.trim(),
         destination: routeForm.destination.trim(), association_fare: associationFare,
         min_fare: minFare, max_fare: maxFare, approved: false,
+        pickup_latitude: pickupCoordinates?.latitude ?? null, pickup_longitude: pickupCoordinates?.longitude ?? null,
+        destination_latitude: destinationCoordinates?.latitude ?? null, destination_longitude: destinationCoordinates?.longitude ?? null,
       });
       if (insertError) throw insertError;
       setRouteForm({ associationId: "", pickup: "", destination: "", associationFare: "", minFare: "", maxFare: "" });
@@ -157,7 +237,16 @@ export function AdminConsole() {
     {message && <div className="driver-alert" role="status">{message}</div>}
     {access === "loading" ? <div className="driver-loading"><LoaderCircle className="spin" size={22}/> Checking administrator access…</div>
       : access === "signed_out" ? <section className="driver-panel"><h2>Sign in required</h2><p>Sign in to BOOKA with your administrator account.</p><Link to="/" className="driver-primary">Go to BOOKA</Link></section>
-      : access === "mfa_required" ? <section className="driver-panel"><div className="driver-panel-heading"><ShieldCheck/><div><h2>Multi-factor authentication required</h2><p>BOOKA administration requires an administrator account with an active second authentication factor (AAL2). Sign in and complete your authenticator challenge before returning here.</p></div></div></section>
+      : access === "mfa_required" ? <section className="driver-panel"><div className="driver-panel-heading"><ShieldCheck/><div><h2>Secure administrator sign-in</h2><p>BOOKA administration requires a time-based authenticator code (AAL2). Use an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.</p></div></div>
+          {mfaMode === "enroll" ? <>
+            {mfaQrCode ? <div className="admin-mfa-setup"><img src={mfaQrCode} alt="Authenticator setup QR code"/><div><strong>Manual setup key</strong><code>{mfaSecret}</code><p>Keep this key private. Do not send it to anyone.</p></div></div> : <button className="driver-primary" disabled={saving} onClick={()=>void enrollAdminMfa()}><ShieldCheck size={16}/> Set up authenticator</button>}
+          </> : <p>Your authenticator is already enrolled. Request a fresh challenge when you are ready to verify.</p>}
+          {mfaFactorId && <form className="driver-form admin-mfa-form" onSubmit={verifyAdminMfa}>
+            {mfaMode === "challenge" && <button type="button" className="driver-secondary" disabled={saving} onClick={()=>void startMfaChallenge()}>Send authenticator challenge</button>}
+            <label>Six-digit authenticator code<input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="123456"/></label>
+            <button className="driver-primary" disabled={saving || mfaCode.length!==6}>{saving?<LoaderCircle className="spin" size={16}/>:<Check size={16}/>} Verify and continue</button>
+          </form>}
+        </section>
       : access === "forbidden" ? <section className="driver-panel"><h2>Administrator access only</h2><p>This account is not authorised to manage BOOKA platform settings.</p></section>
       : <>
         <section className="driver-panel"><div className="driver-panel-heading"><ShieldCheck/><div><h2>Taxi associations</h2><p>Create associations as unapproved first, then approve only after the organisation is verified.</p></div></div>

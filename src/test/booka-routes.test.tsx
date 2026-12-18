@@ -13,6 +13,12 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   insert: vi.fn(),
   update: vi.fn(),
+  mfaGetAssurance: vi.fn(),
+  mfaListFactors: vi.fn(),
+  mfaEnroll: vi.fn(),
+  mfaChallenge: vi.fn(),
+  mfaVerify: vi.fn(),
+  mfaUnenroll: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -24,6 +30,7 @@ vi.mock("@/integrations/supabase/client", () => ({
       signInWithOtp: mocks.signInWithOtp,
       verifyOtp: mocks.verifyOtp,
       signOut: mocks.signOut,
+      mfa: { getAuthenticatorAssuranceLevel: mocks.mfaGetAssurance, listFactors: mocks.mfaListFactors, enroll: mocks.mfaEnroll, challenge: mocks.mfaChallenge, verify: mocks.mfaVerify, unenroll: mocks.mfaUnenroll },
     },
     from: mocks.from,
     rpc: mocks.rpc,
@@ -63,6 +70,12 @@ function setupAnonymousUser() {
   mocks.signInWithOtp.mockResolvedValue({ error: null });
   mocks.verifyOtp.mockResolvedValue({ data: { session: null }, error: null });
   mocks.signOut.mockResolvedValue({ error: null });
+  mocks.mfaGetAssurance.mockResolvedValue({ data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null });
+  mocks.mfaListFactors.mockResolvedValue({ data: { all: [], totp: [], phone: [] }, error: null });
+  mocks.mfaEnroll.mockResolvedValue({ data: { id: "factor-1", totp: { qr_code: "data:image/svg+xml,%3Csvg/%3E", secret: "BOOKA-SECRET", uri: "otpauth://totp/BOOKA" } }, error: null });
+  mocks.mfaChallenge.mockResolvedValue({ data: { id: "challenge-1" }, error: null });
+  mocks.mfaVerify.mockResolvedValue({ data: { access_token: "access", refresh_token: "refresh", user: { id: "admin-user" } }, error: null });
+  mocks.mfaUnenroll.mockResolvedValue({ data: {}, error: null });
   mocks.from.mockReset().mockImplementation(() => makeQuery());
   mocks.rpc.mockReset();
 }
@@ -528,6 +541,21 @@ describe("BOOKA route interaction smoke tests", () => {
       label: "Home",
       address: "12 Main Road, Fort Beaufort",
     });
+  });
+
+  it("lets an administrator enrol an authenticator and verify the AAL2 challenge", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin-user" } }, error: null });
+    mocks.mfaGetAssurance.mockResolvedValueOnce({ data: { currentLevel: "aal1", nextLevel: "aal2" }, error: null })
+      .mockResolvedValue({ data: { currentLevel: "aal2", nextLevel: "aal2" }, error: null });
+    mocks.rpc.mockResolvedValue({ data: true, error: null });
+    render(<AdminConsole />);
+    expect(await screen.findByRole("heading", { name: "Secure administrator sign-in" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Set up authenticator/i }));
+    expect(await screen.findByText("Manual setup key")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("123456"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
+    expect(await screen.findByRole("heading", { name: "BOOKA administration." })).toBeInTheDocument();
+    expect(mocks.mfaVerify).toHaveBeenCalledWith({ factorId: "factor-1", challengeId: "challenge-1", code: "123456" });
   });
 
   it("keeps the administration console behind sign-in and MFA checks", async () => {
