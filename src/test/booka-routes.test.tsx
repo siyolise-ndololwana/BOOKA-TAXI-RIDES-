@@ -435,7 +435,7 @@ describe("BOOKA route interaction smoke tests", () => {
   });
 
   it("lets the assigned driver record cash received for an accepted booking", async () => {
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "driver-user" } }, error: null });
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
     mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table, "accepted"));
     mocks.rpc.mockResolvedValue({ data: { booking_id: "booking-1", payment_id: "payment-1", amount: 160, status: "confirmed" }, error: null });
     render(<DriverPortal />);
