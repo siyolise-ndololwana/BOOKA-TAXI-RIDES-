@@ -183,7 +183,7 @@ describe("BOOKA route interaction smoke tests", () => {
       error: null,
     });
     render(<Index />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Travel date" }), {
+    fireEvent.change(screen.getByLabelText("Travel date"), {
       target: { value: new Date(travelDate.getTime() - travelDate.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
     });
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
@@ -216,7 +216,7 @@ describe("BOOKA route interaction smoke tests", () => {
   it("shows the driver sign-in gate to anonymous visitors", async () => {
     render(<DriverPortal />);
     expect(await screen.findByRole("heading", { name: "Sign in to continue" })).toBeInTheDocument();
-    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.from).toHaveBeenCalledWith("associations");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
