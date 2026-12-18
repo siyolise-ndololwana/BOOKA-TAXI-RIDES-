@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   rpc: vi.fn(),
   insert: vi.fn(),
+  update: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -153,6 +154,8 @@ function makeVerifiedDriverQuery(table: string) {
   for (const method of ["select", "eq", "order", "in", "limit", "ilike", "gte", "lt", "insert", "update", "delete"]) {
     query[method] = vi.fn(() => query);
   }
+  query["insert"] = vi.fn((value: unknown) => { mocks.insert(value); return query; });
+  query["update"] = vi.fn((value: unknown) => { mocks.update(value); return query; });
   query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: table === "drivers" ? driver : null, error: null }));
   query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
@@ -370,6 +373,39 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(await screen.findByText("Your trip has been published.")).toBeInTheDocument();
   });
 
+  it("adds a vehicle with normalized registration and inactive-by-default status", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table));
+    render(<DriverPortal />);
+    await screen.findByRole("heading", { name: "Publish a departure" });
+    fireEvent.change(screen.getByPlaceholderText("e.g. ABC 123 EC"), { target: { value: "abc 123 ec" } });
+    fireEvent.change(screen.getByPlaceholderText("Toyota"), { target: { value: "Toyota" } });
+    fireEvent.change(screen.getByPlaceholderText("Quantum"), { target: { value: "Quantum" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
+    await waitFor(() => expect(mocks.insert).toHaveBeenCalledWith({
+      driver_profile_id: "driver-user",
+      registration: "ABC 123 EC",
+      make: "Toyota",
+      model: "Quantum",
+      seat_capacity: 15,
+      active: false,
+    }));
+    expect(await screen.findByText(/Vehicle saved. It remains inactive/i)).toBeInTheDocument();
+  });
+
+  it("allows the verified driver to mark a published trip completed", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
+    mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table));
+    mocks.rpc.mockResolvedValue({ error: null });
+    render(<DriverPortal />);
+    await screen.findByText("Fort Beaufort → Makhanda");
+    fireEvent.click(screen.getByRole("button", { name: "Complete trip" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("complete_listing_trip", {
+      p_listing_id: "listing-1",
+    }));
+    expect(await screen.findByText("Trip marked as completed.")).toBeInTheDocument();
+  });
+
   it("lets the driver accept a pending passenger booking via the response RPC", async () => {
     mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "driver-user" } } }, error: null });
     mocks.from.mockImplementation((table: string) => makeVerifiedDriverQuery(table));
@@ -387,6 +423,17 @@ describe("BOOKA route interaction smoke tests", () => {
     render(<PassengerAccount />);
     expect(await screen.findByRole("heading", { name: "Sign in to see your bookings" })).toBeInTheDocument();
     expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("updates the signed-in passenger display name", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "passenger-user" } }, error: null });
+    mocks.from.mockImplementation((table: string) => makePassengerAccountQuery(table));
+    render(<PassengerAccount />);
+    await screen.findByRole("heading", { name: "Passenger profile" });
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "New Passenger Name" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save profile/i }));
+    expect(await screen.findByText("Your passenger profile has been updated.")).toBeInTheDocument();
+    expect(mocks.update).toHaveBeenCalledWith({ display_name: "New Passenger Name" });
   });
 
   it("allows an assigned association reviewer to verify a pending driver application", async () => {
