@@ -203,6 +203,7 @@ function makePassengerAccountQuery(table: string) {
     query[method] = vi.fn(() => query);
   }
   query["insert"] = vi.fn((value: unknown) => { mocks.insert(value); return query; });
+  query["update"] = vi.fn((value: unknown) => { mocks.update(value); return query; });
   query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: table === "profiles" ? profile : null, error: null }));
   query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
