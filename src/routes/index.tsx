@@ -77,8 +77,8 @@ export function Index() {
   }, []);
 
   const visibleRides = useMemo(() => rides.filter((ride) =>
-    ride.available_seats !== null && ride.available_seats >= seats
-  ), [rides, seats]);
+    ride.available_seats !== null && ride.available_seats >= (rideType === "group" ? (ride.seat_capacity ?? 1) : seats)
+  ), [rides, seats, rideType]);
 
   async function searchRides(preserveConfirmation = false) {
     setError("");
@@ -102,7 +102,7 @@ export function Index() {
         ...(toCoordinates ? { p_destination_latitude: toCoordinates.latitude, p_destination_longitude: toCoordinates.longitude } : {}),
         p_departure_start: start.toISOString(),
         p_departure_end: end.toISOString(),
-        p_seats: seats,
+        p_seats: rideType === "group" ? (ride.seat_capacity ?? seats) : seats,
         p_radius_km: 20,
       });
       if (queryError) throw queryError;
@@ -184,7 +184,7 @@ export function Index() {
     try {
       const { data, error: rpcError } = await supabase.rpc("request_booking", {
         p_listing_id: ride.listing_id,
-        p_seats: seats,
+        p_seats: rideType === "group" ? (ride.seat_capacity ?? seats) : seats,
         p_payment_method: "cash",
       });
       if (rpcError) throw rpcError;
@@ -252,7 +252,7 @@ export function Index() {
           <div className="booking-heading"><div><span className="section-kicker">LET'S GET YOU THERE</span><h2>Where are you headed?</h2></div><span className="booking-step">01 <span>/ 02</span></span></div>
           <div className="ride-tabs" role="tablist" aria-label="Ride type">
             <button className={rideType === "seat" ? "ride-tab selected" : "ride-tab"} onClick={() => setRideType("seat")} role="tab" aria-selected={rideType === "seat"}><Users size={17}/> Book a seat</button>
-            <button className={rideType === "group" ? "ride-tab selected" : "ride-tab"} onClick={() => { setRideType("group"); setNotice("Whole-taxi bookings are not enabled in this passenger pilot yet."); }} role="tab" aria-selected={rideType === "group"}><CarFront size={18}/> Book a whole taxi <span className="coming-soon">COMING SOON</span></button>
+            <button className={rideType === "group" ? "ride-tab selected" : "ride-tab"} onClick={() => { setRideType("group"); setNotice("Whole-taxi requests reserve every seat in the selected vehicle."); }} role="tab" aria-selected={rideType === "group"}><CarFront size={18}/> Book a whole taxi</button>
           </div>
           <div className="booking-fields">
             <label className="location-field"><span className="field-label">PICK-UP</span><span className="field-input"><span className="location-dot pickup-dot"/><input value={from} onChange={(e) => { setFrom(e.target.value); setFromCoordinates(null); }} aria-label="Pick-up location" placeholder="Type a town, suburb or address"/><LocationPicker label="pick-up" value={from} onChange={setFrom} coordinates={fromCoordinates} onCoordinatesChange={setFromCoordinates} placeholder="Map"/></span></label>
