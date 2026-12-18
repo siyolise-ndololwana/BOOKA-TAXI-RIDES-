@@ -20,6 +20,7 @@ export function validateDriverApplication(input: {
 }): string | null {
   if (!input.associationId.trim()) return "Choose an approved taxi association.";
   if (!input.maskedId.trim()) return "Enter your masked ID reference.";
+  if (/^\\d{13}$/.test(input.maskedId.trim())) return "Do not enter your full 13-digit South African ID number. Use a masked reference instead.";
   if (input.maskedId.trim().length > 13) return "The masked ID reference must be 13 characters or fewer.";
   if (!input.consent) return "Consent is required before submitting your driver application.";
   return null;
