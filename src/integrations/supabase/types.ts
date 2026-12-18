@@ -788,6 +788,7 @@ export type Database = {
         Args: { _association_id: string }
         Returns: boolean
       }
+      mark_cash_payment_received: { Args: { p_booking_id: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       publish_listing: {
         Args: {
