@@ -1,0 +1,113 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  onAuthStateChange: vi.fn(),
+  getSession: vi.fn(),
+  getUser: vi.fn(),
+  signInWithOtp: vi.fn(),
+  verifyOtp: vi.fn(),
+  signOut: vi.fn(),
+  from: vi.fn(),
+  rpc: vi.fn(),
+}));
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: mocks.onAuthStateChange,
+      getSession: mocks.getSession,
+      getUser: mocks.getUser,
+      signInWithOtp: mocks.signInWithOtp,
+      verifyOtp: mocks.verifyOtp,
+      signOut: mocks.signOut,
+    },
+    from: mocks.from,
+    rpc: mocks.rpc,
+  },
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: unknown) => ({ options }),
+  Link: ({ to, children, ...props }: { to: string; children: React.ReactNode; [key: string]: unknown }) => (
+    <a href={to} {...props}>{children}</a>
+  ),
+}));
+
+import { Index } from "@/routes/index";
+import { DriverPortal } from "@/routes/driver";
+import { PassengerAccount } from "@/routes/my-bookings";
+import { AssociationReview } from "@/routes/association-review";
+
+function setupAnonymousUser() {
+  mocks.onAuthStateChange.mockReturnValue({
+    data: { subscription: { unsubscribe: vi.fn() } },
+  });
+  mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+  mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+  mocks.signInWithOtp.mockResolvedValue({ error: null });
+  mocks.verifyOtp.mockResolvedValue({ data: { session: null }, error: null });
+  mocks.signOut.mockResolvedValue({ error: null });
+  mocks.from.mockReset();
+  mocks.rpc.mockReset();
+}
+
+describe("BOOKA route interaction smoke tests", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupAnonymousUser();
+  });
+
+  afterEach(() => cleanup());
+
+  it("renders the passenger ride search and pilot scope", async () => {
+    render(<Index />);
+    expect(screen.getByRole("heading", { name: "Where are you headed?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Book a whole taxi/i })).toBeInTheDocument();
+    await waitFor(() => expect(mocks.getSession).toHaveBeenCalled());
+  });
+
+  it("blocks ride search when a pick-up location is missing", async () => {
+    render(<Index />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter both your pick-up and destination.");
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("keeps whole-taxi booking disabled and explains the pilot limitation", async () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("button", { name: /Book a whole taxi/i }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Whole-taxi bookings are not enabled");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("does not send an SMS when the phone number is invalid", async () => {
+    render(<Index />);
+    fireEvent.click(screen.getByRole("button", { name: /Passenger sign in/i }));
+    fireEvent.change(screen.getByPlaceholderText("+27 82 123 4567"), { target: { value: "0821234567" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
+    expect(await screen.findByText(/Enter your phone number with country code/i)).toBeInTheDocument();
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("shows the driver sign-in gate to anonymous visitors", async () => {
+    render(<DriverPortal />);
+    expect(await screen.findByRole("heading", { name: "Sign in to continue" })).toBeInTheDocument();
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("shows the passenger account sign-in gate to anonymous visitors", async () => {
+    render(<PassengerAccount />);
+    expect(await screen.findByRole("heading", { name: "Sign in to see your bookings" })).toBeInTheDocument();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("shows the association reviewer sign-in gate to anonymous visitors", async () => {
+    render(<AssociationReview />);
+    expect(await screen.findByRole("heading", { name: "Sign in required" })).toBeInTheDocument();
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
