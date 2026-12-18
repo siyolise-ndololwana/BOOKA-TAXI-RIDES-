@@ -199,7 +199,7 @@ describe("BOOKA route interaction smoke tests", () => {
 
   it("keeps whole-taxi booking disabled and explains the pilot limitation", async () => {
     render(<Index />);
-    fireEvent.click(screen.getByRole("button", { name: /Book a whole taxi/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Book a whole taxi/i }));
     expect(await screen.findByRole("status")).toHaveTextContent("Whole-taxi bookings are not enabled");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
