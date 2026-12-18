@@ -12,7 +12,7 @@ export const Route = createFileRoute("/my-bookings")({
 
 type Booking = Tables<"bookings">;
 type SavedPickup = Tables<"saved_pickups">;
-type Profile = Tables<"profiles">;
+type Profile = Pick<Tables<"profiles">, "id" | "display_name" | "avatar_url" | "is_demo" | "created_at" | "updated_at">;
 type Review = Tables<"reviews">;
 type Listing = Tables<"listings">;
 type Vehicle = Tables<"vehicles">;
