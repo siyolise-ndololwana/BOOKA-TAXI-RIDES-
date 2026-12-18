@@ -829,6 +829,7 @@ export type Database = {
       }
     }
     Functions: {
+      cancel_booking: { Args: { p_booking_id: string }; Returns: Json }
       complete_listing_trip: {
         Args: { p_listing_id: string }
         Returns: undefined

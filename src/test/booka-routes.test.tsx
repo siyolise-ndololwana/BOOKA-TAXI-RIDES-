@@ -210,6 +210,24 @@ function makePassengerAccountQuery(table: string) {
   return query;
 }
 
+function makePassengerBookingQuery(table: string) {
+  const now = new Date();
+  const future = new Date(now.getTime() + 48 * 60 * 60 * 1000).toISOString();
+  const profile = { id: "passenger-user", auth_user_id: "passenger-user", display_name: "Passenger", avatar_url: null, is_demo: false, created_at: now.toISOString(), updated_at: now.toISOString() };
+  const booking = { id: "booking-1", reference: "BK-0001", listing_id: "listing-1", passenger_profile_id: "passenger-user", seats: 1, payment_method: "cash", status: "requested", response_deadline: future, cash_paid: false, created_at: now.toISOString(), updated_at: now.toISOString() };
+  const listing = { id: "listing-1", vehicle_id: "vehicle-1", route_id: "route-1", depart_at: future, fare: 50, status: "scheduled", created_at: now.toISOString(), updated_at: now.toISOString() };
+  const route = { id: "route-1", association_id: "association-1", pickup: "Fort Beaufort", destination: "Makhanda", association_fare: 30, min_fare: 30, max_fare: 150, approved: true, created_at: now.toISOString(), updated_at: now.toISOString() };
+  const vehicle = { id: "vehicle-1", driver_profile_id: "driver-user", registration: "ABC123EC", make: "Toyota", model: "Quantum", seat_capacity: 15, active: true, created_at: now.toISOString(), updated_at: now.toISOString() };
+  const driver = { profile_id: "driver-user", association_id: "association-1", verification_status: "verified", id_number_masked: "********1234", prdp_number: null, operating_licence_number: null, consent_accepted_at: now.toISOString(), created_at: now.toISOString(), updated_at: now.toISOString() };
+  const rows: Record<string, unknown[]> = { bookings: [booking], listings: [listing], routes: [route], vehicles: [vehicle], drivers: [driver], saved_pickups: [], reviews: [] };
+  const result = { data: rows[table] ?? [], error: null };
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "in", "limit", "delete", "update"]) query[method] = vi.fn(() => query);
+  query["maybeSingle"] = vi.fn(() => Promise.resolve({ data: table === "profiles" ? profile : null, error: null }));
+  query["then"] = (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
+  return query;
+}
+
 describe("BOOKA route interaction smoke tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -428,6 +446,18 @@ describe("BOOKA route interaction smoke tests", () => {
     render(<PassengerAccount />);
     expect(await screen.findByRole("heading", { name: "Sign in to see your bookings" })).toBeInTheDocument();
     expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("lets a passenger cancel their own upcoming booking through the secure RPC", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "passenger-user" } }, error: null });
+    mocks.from.mockImplementation((table: string) => makePassengerBookingQuery(table));
+    mocks.rpc.mockResolvedValue({ data: { booking_id: "booking-1", status: "cancelled", refund_status: "not_applicable" }, error: null });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<PassengerAccount />);
+    await screen.findByRole("heading", { name: "My bookings" });
+    fireEvent.click(await screen.findByRole("button", { name: /Cancel booking/i }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("cancel_booking", { p_booking_id: "booking-1" }));
+    expect(await screen.findByText("Your booking has been cancelled.")).toBeInTheDocument();
   });
 
   it("updates the signed-in passenger display name", async () => {
