@@ -22,14 +22,19 @@ export function NotificationBell() {
   useEffect(()=>{
     let channel: ReturnType<typeof supabase.channel>|undefined;
     let active=true;
-    void supabase.auth.getUser().then(({data})=>{
-      if(!active||!data.user)return;
+    const connect=(userId?:string)=>{
+      if(channel){void supabase.removeChannel(channel);channel=undefined;}
+      if(!userId){setItems([]);return;}
       void refresh();
-      channel=supabase.channel("booka-notifications-"+data.user.id)
-        .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_profile_id=eq."+data.user.id},()=>{void refresh();})
+      channel=supabase.channel("booka-notifications-"+userId)
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_profile_id=eq."+userId},()=>{void refresh();})
         .subscribe();
+    };
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+      window.setTimeout(()=>{if(active)connect(session?.user.id);},0);
     });
-    return()=>{active=false;if(channel)void supabase.removeChannel(channel);};
+    void supabase.auth.getSession().then(({data})=>{if(active)connect(data.session?.user.id);});
+    return()=>{active=false;subscription.unsubscribe();if(channel)void supabase.removeChannel(channel);};
   },[refresh]);
   async function markRead(id?:string){
     const ids=id?[id]:items.filter(x=>!x.read_at).map(x=>x.id);
