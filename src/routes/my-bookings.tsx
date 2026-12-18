@@ -20,7 +20,7 @@ type Driver = Tables<"drivers">;
 type RouteRow = Tables<"routes">;
 type BookingView = Booking & { listing: Listing | null; route: RouteRow | null; vehicle: Vehicle | null; driver: Driver | null };
 
-function PassengerAccount() {
+export function PassengerAccount() {
   const [userId,setUserId]=useState("");
   const [profile,setProfile]=useState<Profile|null>(null);
   const [bookings,setBookings]=useState<BookingView[]>([]);
