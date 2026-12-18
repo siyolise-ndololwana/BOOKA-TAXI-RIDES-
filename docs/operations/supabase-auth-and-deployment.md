@@ -45,6 +45,15 @@ Set these variables in the actual hosting provider's environment configuration:
 
 Never expose a Supabase secret/service-role key in browser code or any variable prefixed with `VITE_`.
 
+### Cloudflare Workers deployment
+
+A manual deployment workflow is prepared at **Actions → Deploy BOOKA to Cloudflare Workers**. Before running it, add these GitHub repository secrets:
+
+- `CLOUDFLARE_API_TOKEN` — token with permission to deploy Workers for the target account.
+- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID.
+
+The workflow builds the Nitro Cloudflare Worker and runs `bunx nitro deploy --prebuilt`. After the first successful deployment, set the resulting production origin as the Supabase Auth Site URL and allowed redirect origin. Do not run deployment until the Cloudflare account and intended production domain are confirmed.
+
 ## Database deployment and tests
 
 - Apply the ordered SQL migrations in `supabase/migrations/`.
