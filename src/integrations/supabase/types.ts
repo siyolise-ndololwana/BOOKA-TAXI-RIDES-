@@ -618,64 +618,11 @@ export type Database = {
         ]
       }
       routes: {
-        Row: {
-          approved: boolean
-          association_fare: number
-          association_id: string
-          created_at: string
-          destination: string
-          id: string
-          max_fare: number
-          min_fare: number
-          pickup: string
-          pickup_latitude: number | null
-          pickup_longitude: number | null
-          destination_latitude: number | null
-          destination_longitude: number | null
-          updated_at: string
-        }
+        Row: { approved: boolean; association_fare: number; association_id: string; created_at: string; destination: string; destination_latitude: number | null; destination_longitude: number | null; id: string; max_fare: number; min_fare: number; pickup: string; pickup_latitude: number | null; pickup_longitude: number | null; updated_at: string }
         ComputedFields: never
-        Insert: {
-          approved?: boolean
-          association_fare: number
-          association_id: string
-          created_at?: string
-          destination: string
-          id?: string
-          max_fare: number
-          min_fare: number
-          pickup: string
-          pickup_latitude?: number | null
-          pickup_longitude?: number | null
-          destination_latitude?: number | null
-          destination_longitude?: number | null
-          updated_at?: string
-        }
-        Update: {
-          approved?: boolean
-          association_fare?: number
-          association_id?: string
-          created_at?: string
-          destination?: string
-          id?: string
-          max_fare?: number
-          min_fare?: number
-          pickup?: string
-          pickup_latitude?: number | null
-          pickup_longitude?: number | null
-          destination_latitude?: number | null
-          destination_longitude?: number | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "routes_association_id_fkey"
-            columns: ["association_id"]
-            isOneToOne: false
-            referencedRelation: "associations"
-            referencedColumns: ["id"]
-          },
-        ]
+        Insert: { approved?: boolean; association_fare: number; association_id: string; created_at?: string; destination: string; destination_latitude?: number | null; destination_longitude?: number | null; id?: string; max_fare: number; min_fare: number; pickup: string; pickup_latitude?: number | null; pickup_longitude?: number | null; updated_at?: string }
+        Update: { approved?: boolean; association_fare?: number; association_id?: string; created_at?: string; destination?: string; destination_latitude?: number | null; destination_longitude?: number | null; id?: string; max_fare?: number; min_fare?: number; pickup?: string; pickup_latitude?: number | null; pickup_longitude?: number | null; updated_at?: string }
+        Relationships: [{ foreignKeyName: "routes_association_id_fkey"; columns: ["association_id"]; isOneToOne: false; referencedRelation: "associations"; referencedColumns: ["id"] }]
       }
       saved_pickups: {
         Row: {
@@ -788,49 +735,11 @@ export type Database = {
         Relationships: []
       }
       vehicles: {
-        Row: {
-          active: boolean
-          created_at: string
-          driver_profile_id: string
-          id: string
-          make: string
-          model: string
-          registration: string
-          seat_capacity: number
-          updated_at: string
-        }
+        Row: { active: boolean; admin_approved: boolean; created_at: string; driver_profile_id: string; id: string; make: string; model: string; registration: string; seat_capacity: number; updated_at: string }
         ComputedFields: never
-        Insert: {
-          active?: boolean
-          created_at?: string
-          driver_profile_id: string
-          id?: string
-          make: string
-          model: string
-          registration: string
-          seat_capacity: number
-          updated_at?: string
-        }
-        Update: {
-          active?: boolean
-          created_at?: string
-          driver_profile_id?: string
-          id?: string
-          make?: string
-          model?: string
-          registration?: string
-          seat_capacity?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vehicles_driver_profile_id_fkey"
-            columns: ["driver_profile_id"]
-            isOneToOne: false
-            referencedRelation: "drivers"
-            referencedColumns: ["profile_id"]
-          },
-        ]
+        Insert: { active?: boolean; admin_approved?: boolean; created_at?: string; driver_profile_id: string; id?: string; make: string; model: string; registration: string; seat_capacity: number; updated_at?: string }
+        Update: { active?: boolean; admin_approved?: boolean; created_at?: string; driver_profile_id?: string; id?: string; make?: string; model?: string; registration?: string; seat_capacity?: number; updated_at?: string }
+        Relationships: [{ foreignKeyName: "vehicles_driver_profile_id_fkey"; columns: ["driver_profile_id"]; isOneToOne: false; referencedRelation: "drivers"; referencedColumns: ["profile_id"] }]
       }
     }
     Views: {
