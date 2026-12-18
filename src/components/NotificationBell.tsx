@@ -23,10 +23,10 @@ export function NotificationBell() {
     let channel: ReturnType<typeof supabase.channel>|undefined;
     let active=true;
     const connect=(userId?:string)=>{
-      if(channel){void supabase.removeChannel(channel);channel=undefined;}
+      if(channel && typeof supabase.removeChannel==="function"){void supabase.removeChannel(channel);channel=undefined;}
       if(!userId){setItems([]);return;}
       void refresh();
-      channel=supabase.channel("booka-notifications-"+userId)
+      if(typeof supabase.channel==="function") channel=supabase.channel("booka-notifications-"+userId)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_profile_id=eq."+userId},()=>{void refresh();})
         .subscribe();
     };
