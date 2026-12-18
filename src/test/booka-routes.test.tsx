@@ -317,6 +317,24 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(screen.getByText(/BK-0001/)).toBeInTheDocument();
   });
 
+  it("requests every seat when a passenger books a whole taxi", async () => {
+    const { travelDate, ride } = makeRideSearchQuery();
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "passenger-user" } } }, error: null });
+    mocks.rpc.mockImplementation((fn: string) => Promise.resolve(fn === "search_booka_rides"
+      ? { data: [{ ...ride, available_seats: 15 }], error: null }
+      : { data: { booking_id: "group-booking", reference: "BK-GROUP", response_deadline: new Date(Date.now()+600000).toISOString(), payment_id: null, seats: 15, status: "requested" }, error: null }));
+    render(<Index />);
+    fireEvent.click(screen.getByRole("tab", { name: /Book a whole taxi/i }));
+    fireEvent.change(screen.getByLabelText("Travel date"), { target: { value: new Date(travelDate.getTime()-travelDate.getTimezoneOffset()*60000).toISOString().slice(0,10) } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: "Fort Beaufort" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), { target: { value: "Makhanda" } });
+    fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Request whole taxi/i }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("request_booking", {
+      p_listing_id: "listing-1", p_seats: 15, p_payment_method: "cash",
+    }));
+  });
+
   it("explains whole-taxi requests and keeps the booking action available", async () => {
     render(<Index />);
     fireEvent.click(screen.getByRole("tab", { name: /Book a whole taxi/i }));
