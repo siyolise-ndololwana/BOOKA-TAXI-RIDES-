@@ -252,13 +252,16 @@ describe("BOOKA route interaction smoke tests", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it("queries live listings for a valid passenger search", async () => {
+  it("searches live routes through the coordinate-aware ride search RPC", async () => {
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
     render(<Index />);
     fireEvent.change(screen.getByRole("textbox", { name: "Pick-up location" }), { target: { value: "Fort Beaufort" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), { target: { value: "Makhanda" } });
     fireEvent.click(screen.getByRole("button", { name: /Search available rides/i }));
     expect(await screen.findByText("No available rides found.")).toBeInTheDocument();
-    expect(mocks.from).toHaveBeenCalledWith("listing_availability");
+    expect(mocks.rpc).toHaveBeenCalledWith("search_booka_rides", expect.objectContaining({
+      p_pickup_text: "Fort Beaufort", p_destination_text: "Makhanda", p_seats: 1, p_radius_km: 20,
+    }));
   });
 
   it("sends an OTP request only after a valid international phone number is entered", async () => {
