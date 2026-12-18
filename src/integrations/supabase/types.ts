@@ -290,6 +290,12 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: { id: string; recipient_profile_id: string; title: string; body: string; entity_type: string | null; entity_id: string | null; created_at: string; read_at: string | null }
+        Insert: { id?: string; recipient_profile_id: string; title: string; body: string; entity_type?: string | null; entity_id?: string | null; created_at?: string; read_at?: string | null }
+        Update: { id?: string; recipient_profile_id?: string; title?: string; body?: string; entity_type?: string | null; entity_id?: string | null; created_at?: string; read_at?: string | null }
+        Relationships: []
+      }
       payments: {
         Row: {
           booking_id: string
