@@ -129,7 +129,7 @@ function makeVerifiedDriverQuery(table: string) {
   };
   const vehicle = {
     id: "vehicle-1", driver_profile_id: "driver-user", registration: "ABC123EC",
-    make: "Toyota", model: "Quantum", seat_capacity: 15, active: true,
+    make: "Toyota", model: "Quantum", seat_capacity: 15, active: true, admin_approved: true,
     created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z",
   };
   const route = {
