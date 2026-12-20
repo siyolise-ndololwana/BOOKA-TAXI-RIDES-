@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Bell, CreditCard, FileCheck2, MapPin, Settings, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, CreditCard, FileCheck2, MapPin, Settings, ShieldCheck } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 export const Route=createFileRoute("/more")({head:()=>({meta:[{title:"More | BOOKA"}]}),component:MorePage});
 const links=[
  {to:"/notifications",title:"Notifications",description:"Booking, driver and document updates.",icon:Bell},
+ {to:"/how-it-works",title:"How BOOKA works",description:"Learn the passenger booking and driver acceptance journey.",icon:BookOpen},
  {to:"/payments",title:"Payments",description:"Payment methods, receipts and refund status.",icon:CreditCard},
  {to:"/driver-location",title:"Driver location sharing",description:"Opt in to share your live trip location with a passenger’s trusted contact.",icon:MapPin},
  {to:"/association-review",title:"Association review",description:"Review applications and driver evidence.",icon:FileCheck2},
