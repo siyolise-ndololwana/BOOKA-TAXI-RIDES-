@@ -18,7 +18,8 @@ Deno.serve(async(req)=>{
   const reference=refund.provider_reference??"BOOKA_REFUND_"+refund.id.replaceAll("-");
   if(!refund.provider_reference){const {error:reserveError}=await admin.from("refunds").update({provider_reference:reference,updated_at:new Date().toISOString()}).eq("id",refund.id).eq("status","pending").is("provider_reference",null);if(reserveError)throw reserveError;}
   const secret=env("PAYSTACK_SECRET_KEY");
-  let result:Record<string,any>|null=null;
+  type RefundApiResponse={status?:boolean;message?:string;data?:{reference?:string;status?:string}};
+  let result:RefundApiResponse|null=null;
   const existingResponse=await fetch("https://api.paystack.co/refund?reference="+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+secret}});
   if(existingResponse.ok){const existing=await existingResponse.json();if(existing.status&&Array.isArray(existing.data)&&existing.data.length)result={status:true,message:"Existing refund recovered",data:existing.data[0]};}
   if(!result){
