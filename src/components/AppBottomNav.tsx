@@ -11,6 +11,7 @@ const items = [
 
 export function AppBottomNav() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  if (pathname.startsWith("/share/")) return null;
   return (
     <nav aria-label="Main app navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-[#e5e9e3] bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_28px_rgba(24,37,31,.08)] backdrop-blur">
       <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
