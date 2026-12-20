@@ -1,0 +1,40 @@
+name: BOOKA feature validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feat/native-app-navigation-safety
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build, typecheck, lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Production build
+        run: bun run build
+
+      - name: TypeScript
+        run: bunx tsc --noEmit
+
+      - name: ESLint
+        run: bun run lint
+
+      - name: Unit and component tests
+        run: bun run test
