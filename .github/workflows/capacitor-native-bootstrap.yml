@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feat/capacitor-native-projects
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
