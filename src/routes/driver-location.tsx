@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Capacitor } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { ArrowLeft, LocateFixed, MapPin, ShieldCheck, Square } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -19,12 +21,18 @@ function DriverLocationPage() {
   const [tracking, setTracking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const watchId = useRef<number | null>(null);
+  const watchId = useRef<string | number | null>(null);
+  const nativeWatch = useRef(false);
   const stop = useCallback(() => {
-    if (watchId.current !== null && navigator.geolocation) {
-      navigator.geolocation.clearWatch(watchId.current);
+    if (watchId.current !== null) {
+      if (nativeWatch.current) {
+        void Geolocation.clearWatch({ id: String(watchId.current) });
+      } else if (navigator.geolocation) {
+        navigator.geolocation.clearWatch(Number(watchId.current));
+      }
       watchId.current = null;
     }
+    nativeWatch.current = false;
     setTracking(false);
   }, []);
   const refresh = useCallback(async () => {
@@ -91,32 +99,65 @@ function DriverLocationPage() {
     void refresh();
     return () => stop();
   }, [refresh, stop]);
-  function start() {
+  async function recordLocation(latitude: number, longitude: number, bookingId: string) {
+    const { error: locationError } = await supabase.rpc("update_trip_location", {
+      p_booking_id: bookingId,
+      p_latitude: latitude,
+      p_longitude: longitude,
+    });
+    if (locationError) {
+      setError(locationError.message);
+      stop();
+      return;
+    }
+    setMessage("Your live trip location is being shared with people who have your private trip link.");
+    setTracking(true);
+  }
+
+  async function start() {
     const trip = trips.find((x) => x.booking.id === selected);
     if (!trip) return;
+    stop();
+    setError("");
+    setMessage("Requesting location permission…");
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const permission = await Geolocation.requestPermissions();
+        if (permission.location !== "granted") {
+          setError("Allow BOOKA to access your location while using the app to share this trip.");
+          return;
+        }
+        nativeWatch.current = true;
+        watchId.current = await Geolocation.watchPosition(
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+          async (position, watchError) => {
+            if (watchError) {
+              setError(watchError.message || "Location permission was not granted.");
+              stop();
+              return;
+            }
+            if (!position) return;
+            await recordLocation(position.coords.latitude, position.coords.longitude, trip.booking.id);
+          },
+        );
+        setTracking(true);
+        setMessage("Live trip sharing is on. Stop sharing when the ride ends.");
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not start native location sharing.");
+        stop();
+      }
+      return;
+    }
+
     if (!navigator.geolocation) {
       setError("Location services are not available in this browser.");
       return;
     }
-    stop();
-    setError("");
-    setMessage("Requesting location permission…");
+    nativeWatch.current = false;
     watchId.current = navigator.geolocation.watchPosition(
       async (position) => {
-        const { error: e } = await supabase.rpc("update_trip_location", {
-          p_booking_id: trip.booking.id,
-          p_latitude: position.coords.latitude,
-          p_longitude: position.coords.longitude,
-        });
-        if (e) {
-          setError(e.message);
-          stop();
-          return;
-        }
-        setMessage(
-          "Your live trip location is being shared with people who have your private trip link.",
-        );
-        setTracking(true);
+        await recordLocation(position.coords.latitude, position.coords.longitude, trip.booking.id);
       },
       (e) => {
         setError(e.message || "Location permission was not granted.");
