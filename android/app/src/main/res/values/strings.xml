@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BOOKA</string>
+    <string name="title_activity_main">BOOKA</string>
+    <string name="package_name">za.co.booka.rides</string>
+    <string name="custom_url_scheme">za.co.booka.rides</string>
+</resources>

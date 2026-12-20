@@ -1,58 +1,53 @@
 # BOOKA Android and iOS packaging
 
-BOOKA's web app is being prepared for Capacitor packaging. The repository includes `capacitor.config.ts` with the app ID `za.co.booka.rides` and the current TanStack/Nitro client output directory.
+BOOKA now has Capacitor 9 dependencies, an Android project under `android/`, an iOS project under `ios/`, and a static SPA entry generated at `.output/public/index.html`.
 
-## Prerequisites
+## Native dependencies already installed
 
-- Node.js LTS compatible with the installed Vite/TanStack toolchain.
-- Android: Android Studio, Android SDK and a Java JDK.
-- iOS: a Mac running a supported macOS version, Xcode and CocoaPods.
-- Store publication: Google Play Console account for Android; Apple Developer Program membership for App Store distribution.
+- `@capacitor/core`
+- `@capacitor/cli`
+- `@capacitor/android`
+- `@capacitor/ios`
+- `@capacitor/geolocation`
+- `@capacitor/share`
 
-## Add Capacitor packages
-
-After checking out the native-packaging branch, run from the project root:
-
-```powershell
-npm install @capacitor/core @capacitor/android @capacitor/ios
-npm install --save-dev @capacitor/cli
-```
-
-Commit the resulting package-manager lockfile after installation. Then create the native projects once:
-
-```powershell
-npx cap add android
-```
-
-On macOS, also run:
-
-```bash
-npx cap add ios
-```
+The package manifest and Bun lockfile are committed. Do not re-run `cap add` after cloning; the native project folders already exist.
 
 ## Build and sync
 
-```bash
-npm run build
-npx cap sync
-npx cap open android
-```
-
-On macOS:
+From the repository root:
 
 ```bash
-npx cap open ios
+bun install --frozen-lockfile
+bun run build
+bunx cap sync
 ```
 
-The Android project can be built on Windows. The iOS project must be built and signed on macOS with Xcode; an iOS IPA cannot be produced on Windows.
+Android on Windows or macOS:
 
-## Release gates
+```bash
+bunx cap open android
+```
 
-- Verify the production build's client asset directory matches `webDir` before creating release binaries.
-- Configure a production BOOKA HTTPS origin and Supabase Auth allowed URL.
-- Configure native geolocation permissions and verify the location-sharing feature on physical devices.
-- Test phone OTP, deep links, camera/document uploads, notifications, emergency dial links, and Paystack hosted checkout in Android and iOS WebViews.
-- Use test Paystack keys and a test webhook until all payment and refund tests pass.
+iOS on macOS:
+
+```bash
+bunx cap open ios
+```
+
+## Platform requirements
+
+- Android: Android Studio, Android SDK, JDK and a Google Play Console account for publishing.
+- iOS: macOS, Xcode, CocoaPods and Apple Developer Program membership for App Store distribution.
+- iOS signing and App Store upload cannot be completed on Windows. The iOS source project is generated, but final signing and IPA export must be performed with Xcode on a Mac.
+
+## Permissions and release gates
+
+- BOOKA uses foreground-only driver location sharing. It does not request background location.
+- Review the iOS `NSLocationWhenInUseUsageDescription` and Android location permissions before a store submission.
+- Test camera/file selection for driver evidence uploads, phone OTP, app deep links, native share sheet, map location, Paystack hosted checkout and notifications on physical devices.
+- Configure production Supabase Auth redirect URLs and a public HTTPS app origin.
+- Configure Paystack Edge Function secrets and webhook before accepting real online payments.
 - Create release signing keys and store credentials securely. Never commit keystores, certificates, provisioning profiles or API secrets.
 
-This repository configuration is not itself an APK, AAB or IPA. Native projects and signed store builds are produced only after the platform toolchains and package dependencies are installed.
+The native project source is present. Signed APK/AAB and IPA release artifacts are not generated until the respective platform signing credentials and release toolchains are configured.

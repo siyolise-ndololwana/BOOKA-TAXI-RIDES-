@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Capacitor } from "@capacitor/core";
+import { Share } from "@capacitor/share";
 import { AlertTriangle, ArrowLeft, MapPin, PhoneCall, Share2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -95,7 +97,8 @@ export function SafetyCentre() {
       "If you are concerned about my safety, contact me directly or call emergency services.",
     ].join("\n");
     try {
-      if (navigator.share) await navigator.share({ title: "My BOOKA trip", text: details });
+      if (Capacitor.isNativePlatform()) await Share.share({ title: "My BOOKA trip", text: details, dialogTitle: "Share your BOOKA trip" });
+      else if (navigator.share) await navigator.share({ title: "My BOOKA trip", text: details });
       else {
         await navigator.clipboard.writeText(details);
         setMessage("Trip details copied. Paste them into a message to someone you trust.");
@@ -121,12 +124,10 @@ export function SafetyCentre() {
       const url = window.location.origin + "/share/" + result.token;
       setShareId(result.share_id);
       setShareLink(url);
-      if (navigator.share)
-        await navigator.share({
-          title: "Track my BOOKA trip",
-          text: "Follow my BOOKA trip using this private link.",
-          url,
-        });
+      if (Capacitor.isNativePlatform())
+        await Share.share({ title: "Track my BOOKA trip", text: "Follow my BOOKA trip using this private link.", url, dialogTitle: "Share your BOOKA trip" });
+      else if (navigator.share)
+        await navigator.share({ title: "Track my BOOKA trip", text: "Follow my BOOKA trip using this private link.", url });
       else {
         await navigator.clipboard.writeText(url);
         setMessage("Private trip link copied. Share it with someone you trust.");
