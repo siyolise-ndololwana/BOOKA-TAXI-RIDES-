@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CarFront, CheckCircle2, Clock3, LoaderCircle, Plus, ShieldCheck, Truck } from "lucide-react";
+import { ArrowLeft, CarFront, CheckCircle2, Clock3, LoaderCircle, MapPin, Plus, ShieldCheck, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { isValidVehicleCapacity, validateDriverApplication, validateTripInput } from "@/lib/booka-validation";
@@ -237,7 +237,7 @@ export function DriverPortal() {
 
   return (
     <main className="driver-shell">
-      <header className="driver-header"><Link to="/" className="driver-back"><ArrowLeft size={17}/> BOOKA</Link><span>DRIVER PORTAL</span><NotificationBell/></header>
+      <header className="driver-header"><Link to="/" className="driver-back"><ArrowLeft size={17}/> BOOKA</Link><span>DRIVER PORTAL</span><Link to="/driver/location" className="driver-back"><MapPin size={15}/> Share location</Link><NotificationBell/></header>
       <section className="driver-hero"><span className="driver-kicker">YOUR WORKSPACE</span><h1>Drive with BOOKA.</h1><p>Manage your verification, vehicles, departures and passenger requests in one place.</p></section>
       {error && <div className="driver-alert driver-error" role="alert">{error}</div>}
       {message && <div className="driver-alert" role="status">{message}</div>}
