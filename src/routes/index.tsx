@@ -37,6 +37,7 @@ export function Index() {
   const [toCoordinates, setToCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [seats, setSeats] = useState(1);
   const [rideType, setRideType] = useState<"seat" | "group">("seat");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "online">("cash");
   const [travelDate, setTravelDate] = useState(localDateString(new Date()));
   const [rides, setRides] = useState<Ride[]>([]);
   const [searched, setSearched] = useState(false);
@@ -185,12 +186,12 @@ export function Index() {
       const { data, error: rpcError } = await supabase.rpc("request_booking", {
         p_listing_id: ride.listing_id,
         p_seats: rideType === "group" ? (ride.seat_capacity ?? seats) : seats,
-        p_payment_method: "cash",
+        p_payment_method: paymentMethod,
       });
       if (rpcError) throw rpcError;
       const result = data as BookingResult;
       setBookingResult(result);
-      setNotice("");
+      setNotice(paymentMethod === "online" ? "The driver must accept your request before online checkout becomes available in Payments." : "The driver must accept your request. Pay cash directly to the driver.");
       await searchRides(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your booking request could not be sent.");
@@ -224,7 +225,7 @@ export function Index() {
       <header className="booka-header">
         <a className="brand" href="/" aria-label="BOOKA home"><span className="brand-mark">B</span><span>BOOKA<span className="brand-dot">.</span></span></a>
         <nav className={menuOpen ? "main-nav nav-open" : "main-nav"}>
-          <a className="nav-active" href="#book">Find a ride</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="/driver">Drive with BOOKA</a>
+          <a className="nav-active" href="#book">Find a ride</a><a href="/how-it-works">How it works</a><a href="/safety">Safety</a><a href="/driver">Drive with BOOKA</a>
         </nav>
         <div className="header-actions"><NotificationBell/>
           {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Sign in / Join BOOKA</button>}
@@ -261,6 +262,10 @@ export function Index() {
             <label className="date-field"><span className="field-label">TRAVEL DATE</span><span className="field-input"><CalendarDays size={17}/><input type="date" value={travelDate} min={localDateString(new Date())} onChange={(e) => setTravelDate(e.target.value)} aria-label="Travel date"/><ChevronDown size={15} className="select-chevron"/></span></label>
             <div className="seats-field"><span className="field-label">SEATS</span><div className="seat-counter"><button onClick={() => setSeats(Math.max(1,seats-1))} aria-label="Remove one seat" disabled={seats<=1}><Minus size={15}/></button><strong>{seats}</strong><button onClick={() => setSeats(Math.min(6,seats+1))} aria-label="Add one seat" disabled={seats>=6}><Plus size={15}/></button></div></div>
           </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#f6f7f4] p-3">
+            <label className="min-w-[220px] flex-1"><span className="mb-2 block text-[10px] font-extrabold tracking-[.14em] text-[#78847b]">PAYMENT METHOD</span><select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as "cash" | "online")} className="min-h-11 w-full rounded-lg border border-[#dfe5de] bg-white px-3 text-sm font-semibold text-[#284e3d]"><option value="cash">Cash to the driver</option><option value="online">Pay online with Paystack after acceptance</option></select></label>
+            <span className="max-w-xs text-xs leading-5 text-[#78847b]">Online checkout is only opened after the driver accepts your booking.</span>
+          </div>
           {error && <div className="notice error-notice" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss"><X size={14}/></button></div>}
           {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
           <button className="search-button" onClick={() => void searchRides()} disabled={loadingRides}><Search size={18}/>{loadingRides ? "Finding available rides…" : "Search available rides"}{loadingRides ? <LoaderCircle className="spin" size={17}/> : <ArrowRight size={17}/>}</button>
@@ -268,7 +273,7 @@ export function Index() {
         </div>
       </section>
 
-      {bookingResult && <section className="confirmation-panel"><div className="confirmation-icon"><Check size={22}/></div><div><span className="section-kicker">REQUEST SENT</span><h2>Your booking request is on its way.</h2><p>Reference <strong>{bookingResult.reference}</strong> · {bookingResult.seats} seat(s). The driver has a limited response window. Payment method: cash to the driver.</p></div></section>}
+      {bookingResult && <section className="confirmation-panel"><div className="confirmation-icon"><Check size={22}/></div><div><span className="section-kicker">REQUEST SENT</span><h2>Your booking request is on its way.</h2><p>Reference <strong>{bookingResult.reference}</strong> · {bookingResult.seats} seat(s). The driver has a limited response window. Payment choice: {paymentMethod === "cash" ? "cash to the driver" : "Paystack online after driver acceptance"}.</p></div></section>}
 
       <section className="results-section" aria-live="polite">
         <div className="results-topline"><div><span className="section-kicker">{searched ? "LIVE SEARCH RESULTS" : "BOOKA PILOT ROUTES"}</span><h2>{searched ? `${visibleRides.length} rides found` : "Search for a departure"}</h2></div><button className="filter-button" onClick={() => { setTravelDate(localDateString(new Date())); setSeats(1); }}><SlidersHorizontal size={16}/> Reset filters</button></div>
@@ -284,7 +289,7 @@ export function Index() {
             </article>
           )) : <div className="empty-state"><Search size={24}/><strong>{searched ? "No available rides found." : "Your next ride starts here."}</strong><span>{searched ? "Try another travel date, route or seat count." : "Search the live BOOKA listings for your route."}</span></div>}
         </div>
-        <p className="demo-disclaimer">Availability and fares are loaded from BOOKA's live database. Bookings are requests and must be accepted by the driver. Cash bookings only in this pilot.</p>
+        <p className="demo-disclaimer">Availability and fares are loaded from BOOKA's live database. Bookings are requests and must be accepted by the driver. Choose cash or secure online payment.</p>
       </section>
 
       <section className="how-section" id="how-it-works"><div className="how-heading"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>Your ride, in three steps.</h2><p>Less uncertainty. More confidence in every journey.</p></div><div className="how-grid">
