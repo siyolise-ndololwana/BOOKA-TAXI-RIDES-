@@ -102,8 +102,8 @@ export function PassengerAccount() {
         if(paymentError)throw paymentError;
         if(payment?.provider==="paystack"){
           const {data:refundData,error:refundError}=await supabase.functions.invoke("paystack-refund",{body:{booking_id:bookingId}});
-          if(refundError)throw refundError;
-          setMessage(refundData?.status==="completed"?"Booking cancelled and refund processed.":"Booking cancelled. Your Paystack refund has been submitted and is awaiting processing.");
+          if(refundError)setMessage("Booking cancelled. The refund remains pending because Paystack could not be reached. Please contact BOOKA support before retrying.");
+          else setMessage(refundData?.status==="completed"?"Booking cancelled and refund processed.":"Booking cancelled. Your Paystack refund has been submitted and is awaiting processing.");
         }else setMessage("Booking cancelled. A refund is pending manual review.");
       }else setMessage("Your booking has been cancelled.");
       await refresh();
