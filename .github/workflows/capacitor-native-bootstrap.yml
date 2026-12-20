@@ -1,11 +1,7 @@
 name: BOOKA native project bootstrap
 
 on:
-  push:
-    branches:
-      - feat/capacitor-native-projects
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -31,7 +27,7 @@ jobs:
       - name: Build web assets
         run: bun run build
       - name: Verify native web asset directory
-        run: test -d .output/public
+        run: test -f .output/public/index.html
       - name: Generate Android project
         run: bunx cap add android
       - name: Generate iOS project
