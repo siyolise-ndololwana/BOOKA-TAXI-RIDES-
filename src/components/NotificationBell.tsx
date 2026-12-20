@@ -52,7 +52,7 @@ export function NotificationBell() {
     {open&&<section className="booka-notification-popover" aria-label="Notifications">
       <header><strong>Notifications</strong><button type="button" onClick={()=>void markRead()} disabled={!unread}><CheckCheck size={14}/> Mark all read</button></header>
       {loading?<p className="booka-notification-empty"><LoaderCircle size={16}/> Loading…</p>:items.length?items.map(item=><article className={item.read_at?"booka-notification-item":"booka-notification-item unread"} key={item.id}><strong>{item.title}</strong><p>{item.body}</p><time>{new Date(item.created_at).toLocaleString("en-ZA")}</time>{!item.read_at&&<button type="button" onClick={()=>void markRead(item.id)}>Mark read</button>}</article>):<p className="booka-notification-empty">You're all caught up.</p>}
-      <footer className="booka-notification-footer"><Link to="/notifications" onClick={()=>setOpen(false)}>View all notifications</Link></footer>
+      <footer className="booka-notification-footer border-t border-[#edf0eb] px-4 py-3 text-center text-xs font-bold text-[#284e3d]"><Link to="/notifications" onClick={()=>setOpen(false)}>View all notifications</Link></footer>
     </section>}
   </div>;
 }
