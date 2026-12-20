@@ -53,7 +53,7 @@ export function SafetyCentre() {
     try{
       const {data,error:e}=await supabase.rpc("create_trip_share",{p_booking_id:trip.id,p_hours:24});
       if(e)throw e;
-      const result=data as {share_id?:string;token?:string;expires_at?:string};
+      const result=data as unknown as {share_id?:string;token?:string;expires_at?:string};
       if(!result.share_id||!result.token)throw new Error("The share link could not be created.");
       const url=window.location.origin+"/share/"+result.token;
       setShareId(result.share_id);setShareLink(url);
