@@ -13,6 +13,8 @@ import { Route as SafetyRouteImport } from './routes/safety'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PaymentsRouteImport } from './routes/payments'
+import { Route as DriverLocationRouteImport } from './routes/driver.location'
+import { Route as ShareTokenRouteImport } from './routes/share.$token'
 
 const IndexRoute = IndexRouteImport.update({ id: '/', path: '/', getParentRoute: () => rootRouteImport } as any)
 const DriverRoute = DriverRouteImport.update({ id: '/driver', path: '/driver', getParentRoute: () => rootRouteImport } as any)
@@ -23,6 +25,8 @@ const SafetyRoute = SafetyRouteImport.update({ id: '/safety', path: '/safety', g
 const MoreRoute = MoreRouteImport.update({ id: '/more', path: '/more', getParentRoute: () => rootRouteImport } as any)
 const NotificationsRoute = NotificationsRouteImport.update({ id: '/notifications', path: '/notifications', getParentRoute: () => rootRouteImport } as any)
 const PaymentsRoute = PaymentsRouteImport.update({ id: '/payments', path: '/payments', getParentRoute: () => rootRouteImport } as any)
+const DriverLocationRoute = DriverLocationRouteImport.update({ id: '/driver/location', path: '/driver/location', getParentRoute: () => rootRouteImport } as any)
+const ShareTokenRoute = ShareTokenRouteImport.update({ id: '/share/$token', path: '/share/$token', getParentRoute: () => rootRouteImport } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -34,6 +38,8 @@ export interface FileRoutesByFullPath {
   '/more': typeof MoreRoute
   '/notifications': typeof NotificationsRoute
   '/payments': typeof PaymentsRoute
+  '/driver/location': typeof DriverLocationRoute
+  '/share/$token': typeof ShareTokenRoute
 }
 export interface FileRoutesByTo extends FileRoutesByFullPath {}
 export interface FileRoutesById {
@@ -47,6 +53,8 @@ export interface FileRoutesById {
   '/more': typeof MoreRoute
   '/notifications': typeof NotificationsRoute
   '/payments': typeof PaymentsRoute
+  '/driver/location': typeof DriverLocationRoute
+  '/share/$token': typeof ShareTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -66,6 +74,8 @@ export interface RootRouteChildren {
   MoreRoute: typeof MoreRoute
   NotificationsRoute: typeof NotificationsRoute
   PaymentsRoute: typeof PaymentsRoute
+  DriverLocationRoute: typeof DriverLocationRoute
+  ShareTokenRoute: typeof ShareTokenRoute
 }
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
@@ -78,11 +88,13 @@ declare module '@tanstack/react-router' {
     '/more': { id: '/more'; path: '/more'; fullPath: '/more'; preLoaderRoute: typeof MoreRouteImport; parentRoute: typeof rootRouteImport }
     '/notifications': { id: '/notifications'; path: '/notifications'; fullPath: '/notifications'; preLoaderRoute: typeof NotificationsRouteImport; parentRoute: typeof rootRouteImport }
     '/payments': { id: '/payments'; path: '/payments'; fullPath: '/payments'; preLoaderRoute: typeof PaymentsRouteImport; parentRoute: typeof rootRouteImport }
+    '/driver/location': { id: '/driver/location'; path: '/driver/location'; fullPath: '/driver/location'; preLoaderRoute: typeof DriverLocationRouteImport; parentRoute: typeof rootRouteImport }
+    '/share/$token': { id: '/share/$token'; path: '/share/$token'; fullPath: '/share/$token'; preLoaderRoute: typeof ShareTokenRouteImport; parentRoute: typeof rootRouteImport }
   }
 }
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute, DriverRoute, MyBookingsRoute, AdminRoute, AssociationReviewRoute,
-  SafetyRoute, MoreRoute, NotificationsRoute, PaymentsRoute,
+  SafetyRoute, MoreRoute, NotificationsRoute, PaymentsRoute, DriverLocationRoute, ShareTokenRoute,
 }
 export const routeTree = rootRouteImport._addFileChildren(rootRouteChildren)._addFileTypes<FileRouteTypes>()
 
