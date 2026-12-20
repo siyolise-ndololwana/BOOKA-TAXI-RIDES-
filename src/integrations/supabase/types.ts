@@ -624,6 +624,7 @@ export type Database = {
           id: string
           payment_id: string
           provider: string
+          provider_reference: string | null
           status: string
           updated_at: string
         }
@@ -634,6 +635,7 @@ export type Database = {
           id?: string
           payment_id: string
           provider?: string
+          provider_reference?: string | null
           status?: string
           updated_at?: string
         }
@@ -643,6 +645,7 @@ export type Database = {
           id?: string
           payment_id?: string
           provider?: string
+          provider_reference?: string | null
           status?: string
           updated_at?: string
         }
