@@ -1,11 +1,7 @@
 name: BOOKA native project bootstrap
 
 on:
-  push:
-    branches:
-      - feat/capacitor-native-projects
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
