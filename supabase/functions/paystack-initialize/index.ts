@@ -18,10 +18,11 @@ Deno.serve(async(req)=>{
   if(!payment||payment.status!=="pending")return reply(409,{error:"This payment is not awaiting checkout"});
   if(payment.provider_reference)return reply(409,{error:"A checkout has already been started for this booking. Refresh your payment history before trying again."});
   const amount=Math.round(Number(payment.total_amount)*100);if(!Number.isSafeInteger(amount)||amount<100)return reply(400,{error:"The payment amount is invalid"});
+  const paystackSecret=env("PAYSTACK_SECRET_KEY");
   const reference="BOOKA_"+payment.id.replaceAll("-","");
   const {error:reserveError}=await admin.from("payments").update({provider:"paystack",provider_reference:reference,updated_at:new Date().toISOString()}).eq("id",payment.id).eq("status","pending").is("provider_reference",null);if(reserveError)throw reserveError;
   const appUrl=(Deno.env.get("BOOKA_APP_URL")??"").replace(/\/$/,"");
-  const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:"Bearer "+env("PAYSTACK_SECRET_KEY"),"Content-Type":"application/json"},body:JSON.stringify({email,amount,currency:"ZAR",reference,callback_url:appUrl?appUrl+"/payments?reference="+encodeURIComponent(reference):undefined,metadata:{booking_id:bookingId,payment_id:payment.id,user_id:user.id}})});
+  const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:"Bearer "+paystackSecret,"Content-Type":"application/json"},body:JSON.stringify({email,amount,currency:"ZAR",reference,callback_url:appUrl?appUrl+"/payments?reference="+encodeURIComponent(reference):undefined,metadata:{booking_id:bookingId,payment_id:payment.id,user_id:user.id}})});
   const result=await response.json();
   if(!response.ok||!result.status||!result.data?.authorization_url){
    await admin.from("payments").update({provider:"mock",provider_reference:null,updated_at:new Date().toISOString()}).eq("id",payment.id).eq("provider_reference",reference);
