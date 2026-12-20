@@ -225,7 +225,7 @@ export function Index() {
       <header className="booka-header">
         <a className="brand" href="/" aria-label="BOOKA home"><span className="brand-mark">B</span><span>BOOKA<span className="brand-dot">.</span></span></a>
         <nav className={menuOpen ? "main-nav nav-open" : "main-nav"}>
-          <a className="nav-active" href="#book">Find a ride</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="/driver">Drive with BOOKA</a>
+          <a className="nav-active" href="#book">Find a ride</a><a href="/how-it-works">How it works</a><a href="/safety">Safety</a><a href="/driver">Drive with BOOKA</a>
         </nav>
         <div className="header-actions"><NotificationBell/>
           {session?.user ? <><a className="sign-in-button" href="/my-bookings">My bookings</a><button className="sign-in-button" onClick={signOut}><LogOut size={15}/> Sign out</button></> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setError(""); }}><Phone size={15}/> Sign in / Join BOOKA</button>}
