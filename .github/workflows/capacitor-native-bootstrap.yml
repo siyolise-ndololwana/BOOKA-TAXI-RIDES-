@@ -1,0 +1,40 @@
+name: BOOKA native project bootstrap
+
+on:
+  push:
+    branches:
+      - feat/capacitor-native-projects
+
+permissions:
+  contents: write
+
+jobs:
+  generate-native-projects:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install Capacitor and native plugins
+        run: |
+          bun add @capacitor/core @capacitor/android @capacitor/ios @capacitor/geolocation @capacitor/share
+          bun add --dev @capacitor/cli
+      - name: Build web assets
+        run: bun run build
+      - name: Verify native web asset directory
+        run: test -d .output/public
+      - name: Generate Android project
+        run: bunx cap add android
+      - name: Generate iOS project
+        run: bunx cap add ios
+      - name: Commit native projects and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json bun.lock capacitor.config.ts android ios
+          git commit -m "chore: add Capacitor Android and iOS projects" || echo "No generated changes"
+          git push origin HEAD:feat/capacitor-native-projects
