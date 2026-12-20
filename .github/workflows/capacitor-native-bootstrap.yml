@@ -31,7 +31,7 @@ jobs:
       - name: Build web assets
         run: bun run build
       - name: Verify native web asset directory
-        run: test -d .output/public
+        run: test -f .output/public/index.html
       - name: Generate Android project
         run: bunx cap add android
       - name: Generate iOS project
