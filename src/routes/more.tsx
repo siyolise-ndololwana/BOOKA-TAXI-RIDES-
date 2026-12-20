@@ -5,7 +5,7 @@ export const Route=createFileRoute("/more")({head:()=>({meta:[{title:"More | BOO
 const links=[
  {to:"/notifications",title:"Notifications",description:"Booking, driver and document updates.",icon:Bell},
  {to:"/payments",title:"Payments",description:"Payment methods, receipts and refund status.",icon:CreditCard},
- {to:"/driver/location",title:"Driver location sharing",description:"Opt in to share your live trip location with a passenger’s trusted contact.",icon:MapPin},
+ {to:"/driver-location",title:"Driver location sharing",description:"Opt in to share your live trip location with a passenger’s trusted contact.",icon:MapPin},
  {to:"/association-review",title:"Association review",description:"Review applications and driver evidence.",icon:FileCheck2},
  {to:"/admin",title:"Administration",description:"Manage associations, routes and reviewer access.",icon:Settings},
 ] as const;
