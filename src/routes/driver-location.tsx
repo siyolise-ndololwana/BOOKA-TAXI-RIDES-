@@ -18,6 +18,7 @@ function DriverLocationPage() {
   const [trips, setTrips] = useState<ActiveTrip[]>([]);
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
   const [tracking, setTracking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -39,16 +40,15 @@ function DriverLocationPage() {
     setLoading(true);
     setError("");
     try {
-      const { data: auth, error: ae } = await supabase.auth.getUser();
+      const { data: auth, error: ae } = await supabase.auth.getSession();
       if (ae) throw ae;
-      if (!auth.user) {
-        setTrips([]);
-        return;
-      }
+      const user = auth.session?.user;
+      setSignedIn(Boolean(user));
+      if (!user) { setTrips([]); setSelected(""); return; }
       const { data: vehicles, error: ve } = await supabase
         .from("vehicles")
         .select("id")
-        .eq("driver_profile_id", auth.user.id);
+        .eq("driver_profile_id", user.id);
       if (ve) throw ve;
       const vehicleIds = (vehicles ?? []).map((x) => x.id);
       if (!vehicleIds.length) {
@@ -90,14 +90,15 @@ function DriverLocationPage() {
         rows.some((x) => x.booking.id === current) ? current : (rows[0]?.booking.id ?? ""),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load accepted trips.");
+      setError("Could not load accepted trips. Please try again.");
     } finally {
       setLoading(false);
     }
   }, []);
   useEffect(() => {
     void refresh();
-    return () => stop();
+    const { data } = supabase.auth.onAuthStateChange(() => { stop(); void refresh(); });
+    return () => { data.subscription.unsubscribe(); stop(); };
   }, [refresh, stop]);
   async function recordLocation(latitude: number, longitude: number, bookingId: string) {
     const { error: locationError } = await supabase.rpc("update_trip_location", {
@@ -106,7 +107,7 @@ function DriverLocationPage() {
       p_longitude: longitude,
     });
     if (locationError) {
-      setError(locationError.message);
+      setError("Could not update trip location. Please try again.");
       stop();
       return;
     }
@@ -190,6 +191,11 @@ function DriverLocationPage() {
             open and you have enabled it.
           </p>
         </div>
+        {!signedIn && !loading ? (
+          <section className="rounded-2xl border border-[#e5e9e3] bg-white p-6"><h2 className="text-lg font-bold">Sign in to continue</h2><p className="mt-2 text-sm leading-5 text-[#68756c]">Sign in to your BOOKA driver account to view accepted bookings and share your trip location.</p><a href="/?signin=1" className="mt-5 flex min-h-12 items-center justify-center rounded-xl bg-[#284e3d] px-4 text-sm font-bold text-white">Sign in to driver account</a></section>
+        ) : loading ? (
+          <section className="rounded-2xl border border-[#e5e9e3] bg-white p-5"><p className="text-sm text-[#68756c]">Checking your driver session…</p></section>
+        ) : (
         <section className="rounded-2xl border border-[#e5e9e3] bg-white p-5">
           <label className="block text-xs font-bold text-[#68756c]">
             ACCEPTED BOOKING
@@ -248,12 +254,13 @@ function DriverLocationPage() {
               {message}
             </p>
           )}
-          {error && (
+          {signedIn && error && (
             <p role="alert" className="mt-3 text-sm text-red-700">
               {error}
             </p>
           )}
         </section>
+        )}
         <p className="flex items-start gap-2 text-xs leading-5 text-[#879188]">
           <ShieldCheck size={16} className="mt-0.5 shrink-0" />
           Location is shared only through an active, unexpired passenger link. Stop sharing when the
