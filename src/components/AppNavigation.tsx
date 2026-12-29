@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, CarFront, Home, ShieldCheck, Ticket, UserRound } from "lucide-react";
+import { CarFront, Home, ShieldCheck, Ticket, UserRound } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 
 const tabs = [
