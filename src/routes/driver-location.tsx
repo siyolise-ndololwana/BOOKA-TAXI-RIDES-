@@ -134,7 +134,7 @@ function DriverLocationPage() {
           { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
           async (position, watchError) => {
             if (watchError) {
-              setError(watchError.message || "Location permission was not granted.");
+              setError("Location permission was not granted. Check your device settings and try again.");
               stop();
               return;
             }
@@ -145,7 +145,7 @@ function DriverLocationPage() {
         setTracking(true);
         setMessage("Live trip sharing is on. Stop sharing when the ride ends.");
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not start native location sharing.");
+        setError("Could not start location sharing. Please check your location permission and try again.");
         stop();
       }
       return;
@@ -161,7 +161,7 @@ function DriverLocationPage() {
         await recordLocation(position.coords.latitude, position.coords.longitude, trip.booking.id);
       },
       (e) => {
-        setError(e.message || "Location permission was not granted.");
+        setError("Location permission was not granted. Check your device settings and try again.");
         stop();
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
