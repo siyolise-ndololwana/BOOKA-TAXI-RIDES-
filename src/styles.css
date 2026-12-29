@@ -345,3 +345,9 @@ button[aria-busy="true"] .spin,button[aria-busy="true"] .animate-spin { animatio
 @media (prefers-reduced-motion: reduce) {
   .booka-safety-pill,.booka-account-button,.booka-mobile-tab,.driver-primary,.search-button,.trip-book { transition: none; }
 }
+
+/* The root navigation replaces the older route-local headers. */
+.booka-shell > .booka-header,
+.driver-shell > .driver-header,
+.passenger-shell > .driver-header,
+main.min-h-screen > header { display: none !important; }
