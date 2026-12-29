@@ -11,7 +11,7 @@ const tabs = [
 
 export function AppNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const activePath = pathname.replace(/\\/$/, "") || "/";
+  const activePath = pathname.replace(/\/$/, "") || "/";
   return (
     <>
       <header className="booka-app-header">
