@@ -531,7 +531,7 @@ export function DriverPortal() {
               />{" "}
               I consent to BOOKA processing these application details for driver verification.
             </label>
-            <button className="driver-primary" disabled={saving || !associations.length}>
+            <button className="driver-primary" disabled={saving || !associations.length} aria-busy={saving}>
               {saving ? "Submitting…" : "Submit driver application"}
             </button>
             {!associations.length && (
@@ -846,6 +846,7 @@ export function DriverPortal() {
                   </label>
                   <button
                     className="driver-primary"
+                    aria-busy={saving}
                     disabled={
                       saving ||
                       !vehicles.some((v) => v.active && v.admin_approved) ||
