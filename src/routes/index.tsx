@@ -89,6 +89,13 @@ export function Index() {
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("signin") === "1") {
+      setAuthOpen(true);
+      window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     let subscription: { unsubscribe: () => void } | undefined;
     try {
