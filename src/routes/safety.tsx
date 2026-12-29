@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
-import { AlertTriangle, ArrowLeft, MapPin, PhoneCall, Share2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, LoaderCircle, MapPin, PhoneCall, Share2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { NotificationBell } from "@/components/NotificationBell";
