@@ -28,6 +28,7 @@ export function SafetyCentre() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [shareLink, setShareLink] = useState("");
@@ -36,16 +37,15 @@ export function SafetyCentre() {
     setLoading(true);
     setError("");
     try {
-      const { data: auth, error: ae } = await supabase.auth.getUser();
+      const { data: auth, error: ae } = await supabase.auth.getSession();
       if (ae) throw ae;
-      if (!auth.user) {
-        setTrips([]);
-        return;
-      }
+      const user = auth.session?.user;
+      setSignedIn(Boolean(user));
+      if (!user) { setTrips([]); setSelected(""); return; }
       const { data: bookings, error: be } = await supabase
         .from("bookings")
         .select("*")
-        .eq("passenger_profile_id", auth.user.id)
+        .eq("passenger_profile_id", user.id)
         .in("status", ["requested", "accepted"])
         .order("created_at", { ascending: false });
       if (be) throw be;
@@ -77,13 +77,15 @@ export function SafetyCentre() {
         combined.some((x) => x.id === current) ? current : (combined[0]?.id ?? ""),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "We couldn't load active trips.");
+      setError("We could not load your active trip details. Please try again.");
     } finally {
       setLoading(false);
     }
   }, []);
   useEffect(() => {
     void refresh();
+    const { data } = supabase.auth.onAuthStateChange(() => { void refresh(); });
+    return () => data.subscription.unsubscribe();
   }, [refresh]);
   const trip = trips.find((x) => x.id === selected);
   async function shareTrip() {
@@ -213,7 +215,9 @@ export function SafetyCentre() {
           <p className="mt-2 text-sm text-[#68756c]">
             Send your route, departure, booking reference and status to someone you trust.
           </p>
-          {loading ? (
+          {!signedIn && !loading ? (
+            <div className="mt-4 rounded-xl bg-[#f6f7f4] p-4"><p className="text-sm text-[#59675e]">Sign in to view and share your active trip details</p><a href="/?signin=1" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#284e3d] px-4 text-sm font-bold text-white">Sign in to share trip</a></div>
+          ) : loading ? (
             <p className="mt-4 text-sm text-[#68756c]">Loading active bookings…</p>
           ) : !trips.length ? (
             <div className="mt-4 rounded-xl bg-[#f6f7f4] p-4 text-sm text-[#68756c]">
@@ -293,7 +297,7 @@ export function SafetyCentre() {
               {message}
             </p>
           )}
-          {error && (
+          {signedIn && error && (
             <p role="alert" className="mt-3 text-sm text-red-700">
               {error}
             </p>
