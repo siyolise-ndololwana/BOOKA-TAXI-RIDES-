@@ -33,6 +33,7 @@ export function SafetyCentre() {
   const [error, setError] = useState("");
   const [shareLink, setShareLink] = useState("");
   const [shareId, setShareId] = useState("");
+  const [creatingShare, setCreatingShare] = useState(false);
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -111,7 +112,8 @@ export function SafetyCentre() {
     }
   }
   async function createLiveShare() {
-    if (!trip) return;
+    if (!trip || creatingShare) return;
+    setCreatingShare(true);
     setError("");
     setMessage("");
     try {
@@ -137,6 +139,8 @@ export function SafetyCentre() {
     } catch (e) {
       if (!(e instanceof Error && e.name === "AbortError"))
         setError("Could not create a trip link. Please try again.");
+    } finally {
+      setCreatingShare(false);
     }
   }
   async function revokeShare() {
@@ -266,11 +270,12 @@ export function SafetyCentre() {
                 </button>
                 <button
                   onClick={() => void createLiveShare()}
-                  disabled={!trip}
+                  disabled={!trip || creatingShare}
+                  aria-busy={creatingShare}
                   className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#284e3d] px-4 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  <Share2 size={17} />
-                  Create live link
+                  {creatingShare ? <LoaderCircle className="spin" size={17} /> : <Share2 size={17} />}
+                  {creatingShare ? "Creating link…" : "Create live link"}
                 </button>
               </div>
               {shareLink && (
