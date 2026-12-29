@@ -351,3 +351,6 @@ button[aria-busy="true"] .spin,button[aria-busy="true"] .animate-spin { animatio
 .driver-shell > .driver-header,
 .passenger-shell > .driver-header,
 main.min-h-screen > header { display: none !important; }
+
+button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: booka-spin .8s linear infinite; }
+button[aria-busy="true"] .spin { display: none; }
