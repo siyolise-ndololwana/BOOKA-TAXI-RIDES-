@@ -13,6 +13,9 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  BadgeCheck,
+  WalletCards,
+  Share2,
   SlidersHorizontal,
   Star,
   Users,
@@ -487,24 +490,28 @@ export function Index() {
               </span>
             </label>
             <div className="seats-field">
-              <span className="field-label">SEATS</span>
-              <div className="seat-counter">
-                <button
-                  onClick={() => setSeats(Math.max(1, seats - 1))}
-                  aria-label="Remove one seat"
-                  disabled={seats <= 1}
-                >
-                  <Minus size={15} />
-                </button>
-                <strong>{seats}</strong>
-                <button
-                  onClick={() => setSeats(Math.min(6, seats + 1))}
-                  aria-label="Add one seat"
-                  disabled={seats >= 6}
-                >
-                  <Plus size={15} />
-                </button>
-              </div>
+              {rideType === "group" ? (
+                <>
+                  <span className="field-label">BOOKING SIZE</span>
+                  <div className="full-vehicle-badge" role="status">
+                    <CarFront size={16} />
+                    <span>Full Vehicle (All Seats)</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="field-label">SEATS</span>
+                  <div className="seat-counter">
+                    <button onClick={() => setSeats(Math.max(1, seats - 1))} aria-label="Remove one seat" disabled={seats <= 1}>
+                      <Minus size={15} />
+                    </button>
+                    <strong>{seats}</strong>
+                    <button onClick={() => setSeats(Math.min(6, seats + 1))} aria-label="Add one seat" disabled={seats >= 6}>
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#f6f7f4] p-3">
@@ -550,10 +557,39 @@ export function Index() {
             {loadingRides ? "Finding available rides…" : "Search available rides"}
             {loadingRides ? <LoaderCircle className="spin" size={17} /> : <ArrowRight size={17} />}
           </button>
-          <p className="booking-note">
-            <ShieldCheck size={14} /> Live departures are shown only for verified drivers and
-            approved routes.
-          </p>
+          <div className="booking-trust-strip" aria-label="BOOKA booking assurances">
+            <span><BadgeCheck size={16} /> Verified Association Drivers</span>
+            <span><WalletCards size={16} /> Pay After Driver Accepts</span>
+            <span><Share2 size={16} /> 24/7 Trip Sharing</span>
+          </div>
+        </div>
+        <div className="popular-routes" aria-label="Popular routes">
+          <span className="popular-routes-label">POPULAR ROUTES</span>
+          <div className="popular-routes-list">
+            {[
+              ["Fort Beaufort", "Alice"],
+              ["Fort Beaufort", "King William's Town"],
+              ["Fort Beaufort", "East London"],
+            ].map(([pickup, destination]) => (
+              <button
+                key={destination}
+                type="button"
+                className="popular-route-chip"
+                onClick={() => {
+                  setFrom(pickup);
+                  setTo(destination);
+                  setFromCoordinates(null);
+                  setToCoordinates(null);
+                  setError("");
+                  setNotice(`Route selected: ${pickup} to ${destination}. Choose a date and search for rides.`);
+                  setSearched(false);
+                  setRides([]);
+                }}
+              >
+                {pickup} <ArrowRight size={13} /> {destination}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
