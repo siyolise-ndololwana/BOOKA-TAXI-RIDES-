@@ -136,7 +136,7 @@ export function SafetyCentre() {
       }
     } catch (e) {
       if (!(e instanceof Error && e.name === "AbortError"))
-        setError(e instanceof Error ? e.message : "Could not create a trip link.");
+        setError("Could not create a trip link. Please try again.");
     }
   }
   async function revokeShare() {
@@ -150,7 +150,7 @@ export function SafetyCentre() {
       setShareLink("");
       setMessage("Trip sharing link revoked.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not revoke the trip link.");
+      setError("Could not revoke the trip link. Please try again.");
     }
   }
   return (
