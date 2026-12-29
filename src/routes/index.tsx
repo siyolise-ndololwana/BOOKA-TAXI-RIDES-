@@ -552,6 +552,7 @@ export function Index() {
             className="search-button"
             onClick={() => void searchRides()}
             disabled={loadingRides}
+            aria-busy={loadingRides}
           >
             <Search size={18} />
             {loadingRides ? "Finding available rides…" : "Search available rides"}
