@@ -1054,6 +1054,7 @@ export type Database = {
           location_recorded_at: string | null;
           passenger_name: string;
           passenger_phone: string | null;
+          payment_status: string | null;
           passenger_profile_id: string;
           payment_method: string;
           seats: number;
