@@ -45,6 +45,7 @@ export function DriverTripDashboard({
   passengerNames,
   busy,
   onRespond,
+  onCashReceived,
   onComplete,
   onPublish,
 }: Props) {
