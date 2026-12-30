@@ -18,7 +18,8 @@ type Props = {
   vehicles: Vehicle[];
   passengerNames: Record<string, string>;
   busy: boolean;
-  onRespond: (id: string, decision: "accepted" | "rejected") => void;\n  onCashReceived: (id: string) => void;
+  onRespond: (id: string, decision: "accepted" | "rejected") => void;
+  onCashReceived: (id: string) => void;
   onComplete: (id: string) => void;
   onPublish: () => void;
 };
@@ -163,7 +164,8 @@ export function DriverTripDashboard({
             <article key={booking.id} className="flex flex-col gap-2 rounded-xl border border-[#e8ece6] p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
               <div><h3 className="font-extrabold text-[#233b2e]">{passengerNames[booking.passenger_profile_id] || "BOOKA passenger"}</h3><p className="mt-1 text-xs text-[#77847a]">{booking.seats} seat(s) · {booking.reference}</p></div>
               <span className={booking.payment_method === "cash" ? booking.cash_paid ? "w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700" : "w-fit rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800" : "w-fit rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-800"}>{booking.payment_method === "cash" ? booking.cash_paid ? "Cash received" : "Pay Cash on Boarding" : "Paid via Paystack"}</span>
-              {booking.payment_method === "cash" && !booking.cash_paid && <button type="button" disabled={busy} onClick={() => onCashReceived(booking.id)} className="min-h-11 w-fit rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white disabled:opacity-50">Mark cash received</button>}\n            </article>
+              {booking.payment_method === "cash" && !booking.cash_paid && <button type="button" disabled={busy} onClick={() => onCashReceived(booking.id)} className="min-h-11 w-fit rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white disabled:opacity-50">Mark cash received</button>}
+            </article>
           )) : <div className="rounded-xl bg-[#f7f8f5] p-5 text-center"><Users className="mx-auto text-[#8a978d]" size={24} /><p className="mt-2 font-bold text-[#304b39]">No confirmed passengers yet</p><p className="mt-1 text-sm text-[#748077]">Accepted passenger bookings will appear here.</p></div>)}
           {tab === "trips" && (listings.length ? listings.map((listing) => {
             const route = routeById.get(listing.route_id);
