@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -187,12 +187,6 @@ export function DriverPortal() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  const routeById = useMemo(() => new Map(routes.map((route) => [route.id, route])), [routes]);
-  const vehicleById = useMemo(
-    () => new Map(vehicles.map((vehicle) => [vehicle.id, vehicle])),
-    [vehicles],
-  );
 
   async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
