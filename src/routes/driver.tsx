@@ -174,19 +174,9 @@ export function DriverPortal() {
       if (bookingError) throw bookingError;
       const bookingRows = bookingData ?? [];
       setBookings(bookingRows);
-      const passengerIds = [...new Set(bookingRows.map((booking) => booking.passenger_profile_id))];
-      if (passengerIds.length) {
-        const { data: passengerProfiles, error: passengerError } = await supabase
-          .from("profiles")
-          .select("id, display_name")
-          .in("id", passengerIds);
-        if (passengerError) throw passengerError;
-        setPassengerNames(
-          Object.fromEntries((passengerProfiles ?? []).map((profile) => [profile.id, profile.display_name])),
-        );
-      } else {
-        setPassengerNames({});
-      }
+      // Passenger profile rows are intentionally not readable by drivers under current RLS.
+      // Keep the manifest privacy-safe until a narrowly scoped booking-manifest RPC is added.
+      setPassengerNames({});
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't load the driver portal.");
     } finally {
