@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -12,13 +12,14 @@ import {
   Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import {
   isValidVehicleCapacity,
   validateDriverApplication,
   validateTripInput,
 } from "@/lib/booka-validation";
 import { NotificationBell } from "@/components/NotificationBell";
+import { DriverTripDashboard } from "@/components/DriverTripDashboard";
 
 export const Route = createFileRoute("/driver")({
   head: () => ({
@@ -40,6 +41,7 @@ type RouteRow = Tables<"routes">;
 type Listing = Tables<"listings">;
 type Booking = Tables<"bookings">;
 type DriverDocument = Tables<"driver_documents">;
+type DriverManifestEntry = Database["public"]["Functions"]["get_driver_trip_manifest"]["Returns"][number];
 
 export function DriverPortal() {
   const [userId, setUserId] = useState("");
@@ -49,6 +51,7 @@ export function DriverPortal() {
   const [routes, setRoutes] = useState<RouteRow[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [manifest, setManifest] = useState<DriverManifestEntry[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [documentType, setDocumentType] = useState("prdp");
   const [loading, setLoading] = useState(true);
@@ -108,7 +111,17 @@ export function DriverPortal() {
         .eq("is_approved", true)
         .order("town");
       if (associationError) throw associationError;
-      setAssociations(associationData ?? []);
+      let availableAssociations = associationData ?? [];
+      if (driverData && !availableAssociations.some((association) => association.id === driverData.association_id)) {
+        const { data: assignedAssociation, error: assignedAssociationError } = await supabase
+          .from("associations")
+          .select("*")
+          .eq("id", driverData.association_id)
+          .maybeSingle();
+        if (assignedAssociationError) throw assignedAssociationError;
+        if (assignedAssociation) availableAssociations = [...availableAssociations, assignedAssociation];
+      }
+      setAssociations(availableAssociations);
 
       if (!driverData) {
         setVehicles([]);
@@ -148,6 +161,7 @@ export function DriverPortal() {
       if (!vehicleIds.length) {
         setListings([]);
         setBookings([]);
+        setManifest([]);
         return;
       }
       const { data: listingData, error: listingError } = await supabase
@@ -161,6 +175,7 @@ export function DriverPortal() {
       const listingIds = (listingData ?? []).map((listing) => listing.id);
       if (!listingIds.length) {
         setBookings([]);
+        setManifest([]);
         return;
       }
       const { data: bookingData, error: bookingError } = await supabase
@@ -170,15 +185,21 @@ export function DriverPortal() {
         .in("status", ["requested", "accepted"])
         .order("created_at", { ascending: true });
       if (bookingError) throw bookingError;
-      setBookings(
-        (bookingData ?? []).filter(
-          (booking) =>
-            booking.status === "requested" ||
-            (booking.status === "accepted" &&
-              booking.payment_method === "cash" &&
-              !booking.cash_paid),
-        ),
-      );
+      const bookingRows = bookingData ?? [];
+      setBookings(bookingRows);
+      const manifestListingIds = [...new Set(bookingRows.map((booking) => booking.listing_id))];
+      if (!manifestListingIds.length) {
+        setManifest([]);
+      } else {
+        const manifestResults = await Promise.all(
+          manifestListingIds.map((listingId) =>
+            supabase.rpc("get_driver_trip_manifest", { p_listing_id: listingId }),
+          ),
+        );
+        const manifestError = manifestResults.find((result) => result.error)?.error;
+        if (manifestError) throw manifestError;
+        setManifest(manifestResults.flatMap((result) => result.data ?? []));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't load the driver portal.");
     } finally {
@@ -189,12 +210,6 @@ export function DriverPortal() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  const routeById = useMemo(() => new Map(routes.map((route) => [route.id, route])), [routes]);
-  const vehicleById = useMemo(
-    () => new Map(vehicles.map((vehicle) => [vehicle.id, vehicle])),
-    [vehicles],
-  );
 
   async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -409,6 +424,59 @@ export function DriverPortal() {
     }
   }
 
+  async function startTrip(listingId: string) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: rpcError } = await supabase.rpc("start_listing_trip", { p_listing_id: listingId });
+      if (rpcError) throw rpcError;
+      setMessage("Trip started. Live departure is now in progress.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't start this trip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function editTrip(listingId: string, routeId: string, departure: string, fare: number) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: rpcError } = await supabase.rpc("edit_listing_trip", {
+        p_listing_id: listingId,
+        p_route_id: routeId,
+        p_depart_at: new Date(departure).toISOString(),
+        p_fare: fare,
+      });
+      if (rpcError) throw rpcError;
+      setMessage("Trip details updated.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't edit this trip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function cancelTrip(listingId: string) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: rpcError } = await supabase.rpc("cancel_listing_trip", { p_listing_id: listingId });
+      if (rpcError) throw rpcError;
+      setMessage("Trip cancelled.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't cancel this trip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function completeTrip(listingId: string) {
     setSaving(true);
     setError("");
@@ -531,7 +599,7 @@ export function DriverPortal() {
               />{" "}
               I consent to BOOKA processing these application details for driver verification.
             </label>
-            <button className="driver-primary" disabled={saving || !associations.length}>
+            <button className="driver-primary" disabled={saving || !associations.length} aria-busy={saving}>
               {saving ? "Submitting…" : "Submit driver application"}
             </button>
             {!associations.length && (
@@ -564,6 +632,23 @@ export function DriverPortal() {
               {driver.verification_status === "verified" ? <CheckCircle2 /> : <Clock3 />}
             </span>
           </section>
+          <DriverTripDashboard
+            driver={driver}
+            associationName={associations.find((item) => item.id === driver.association_id)?.name ?? ""}
+            listings={listings}
+            bookings={bookings}
+            routes={routes}
+            vehicles={vehicles}
+            manifest={manifest}
+            busy={saving}
+            onRespond={(id, decision) => void respond(id, decision)}
+            onCashReceived={(id) => void markCashReceived(id)}
+            onStart={(id) => void startTrip(id)}
+            onComplete={(id) => void completeTrip(id)}
+            onEdit={(id, routeId, departure, fare) => void editTrip(id, routeId, departure, fare)}
+            onCancel={(id) => void cancelTrip(id)}
+            onPublish={() => document.getElementById("driver-trip-publish")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+          />
           <section className="driver-panel">
             <div className="driver-panel-heading">
               <ShieldCheck />
@@ -789,7 +874,7 @@ export function DriverPortal() {
                     </p>
                   </div>
                 </div>
-                <form className="driver-form driver-form-grid" onSubmit={publishTrip}>
+                <form id="driver-trip-publish" className="driver-form driver-form-grid" onSubmit={publishTrip}>
                   <label>
                     Vehicle
                     <select
@@ -846,6 +931,7 @@ export function DriverPortal() {
                   </label>
                   <button
                     className="driver-primary"
+                    aria-busy={saving}
                     disabled={
                       saving ||
                       !vehicles.some((v) => v.active && v.admin_approved) ||
@@ -861,104 +947,7 @@ export function DriverPortal() {
                   </p>
                 )}
               </section>
-              <section className="driver-panel">
-                <div className="driver-panel-heading">
-                  <Clock3 />
-                  <div>
-                    <h2>Passenger requests & cash collection</h2>
-                    <p>
-                      Respond to new requests, then record cash only after you have actually
-                      received the fare.
-                    </p>
-                  </div>
-                </div>
-                <div className="driver-list">
-                  {bookings.map((booking) => (
-                    <article className="driver-list-item booking-item" key={booking.id}>
-                      <div>
-                        <strong>
-                          {booking.reference} · {booking.seats} seat(s)
-                        </strong>
-                        <span>
-                          {booking.status} · Respond by{" "}
-                          {new Date(booking.response_deadline).toLocaleString("en-ZA")}
-                        </span>
-                      </div>
-                      {booking.status === "requested" ? (
-                        <div className="driver-actions">
-                          <button
-                            className="driver-secondary active"
-                            onClick={() => respond(booking.id, "accepted")}
-                            disabled={saving}
-                          >
-                            Accept
-                          </button>
-                          <button
-                            className="driver-secondary danger"
-                            onClick={() => respond(booking.id, "rejected")}
-                            disabled={saving}
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          className="driver-secondary active"
-                          onClick={() => void markCashReceived(booking.id)}
-                          disabled={saving}
-                        >
-                          Mark cash received
-                        </button>
-                      )}
-                    </article>
-                  ))}
-                  {!bookings.length && (
-                    <p className="driver-empty">No pending passenger requests.</p>
-                  )}
-                </div>
-              </section>
-              <section className="driver-panel">
-                <div className="driver-panel-heading">
-                  <Truck />
-                  <div>
-                    <h2>Your departures</h2>
-                    <p>Review published trips and mark completed journeys.</p>
-                  </div>
-                </div>
-                <div className="driver-list">
-                  {listings.map((listing) => {
-                    const route = routeById.get(listing.route_id);
-                    const vehicle = vehicleById.get(listing.vehicle_id);
-                    return (
-                      <article className="driver-list-item" key={listing.id}>
-                        <div>
-                          <strong>
-                            {route ? `${route.pickup} → ${route.destination}` : "BOOKA route"}
-                          </strong>
-                          <span>
-                            {vehicle ? `${vehicle.make} ${vehicle.model}` : "Vehicle"} ·{" "}
-                            {new Date(listing.depart_at).toLocaleString("en-ZA")} · R
-                            {listing.fare.toFixed(2)}
-                          </span>
-                          <small>{listing.status}</small>
-                        </div>
-                        {listing.status === "scheduled" && (
-                          <button
-                            className="driver-secondary"
-                            onClick={() => completeTrip(listing.id)}
-                            disabled={saving}
-                          >
-                            Complete trip
-                          </button>
-                        )}
-                      </article>
-                    );
-                  })}
-                  {!listings.length && (
-                    <p className="driver-empty">You have not published any trips yet.</p>
-                  )}
-                </div>
-              </section>
+    
             </>
           )}
         </>

@@ -86,8 +86,10 @@ function DriverLocationPage() {
         return listing ? [{ booking, listing, route: rm.get(listing.route_id) ?? null }] : [];
       });
       setTrips(rows);
+      const requestedBooking = new URLSearchParams(window.location.search).get("booking");
       setSelected((current) =>
-        rows.some((x) => x.booking.id === current) ? current : (rows[0]?.booking.id ?? ""),
+        (requestedBooking && rows.some((x) => x.booking.id === requestedBooking) ? requestedBooking : "") ||
+        (rows.some((x) => x.booking.id === current) ? current : (rows[0]?.booking.id ?? "")),
       );
     } catch (e) {
       setError("Could not load accepted trips. Please try again.");

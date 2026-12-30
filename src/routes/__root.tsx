@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AppNavigation } from "@/components/AppNavigation";
 
 function NotFoundComponent() {
   return (
@@ -139,8 +140,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Keep the shared app navigation mounted around every nested route. */}
+      <div className="booka-app-frame">
+        <AppNavigation />
+        <div className="booka-app-content"><Outlet /></div>
+      </div>
     </QueryClientProvider>
   );
 }

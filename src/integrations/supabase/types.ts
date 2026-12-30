@@ -1038,6 +1038,29 @@ export type Database = {
         Returns: undefined;
       };
       cancel_booking: { Args: { p_booking_id: string }; Returns: Json };
+      cancel_listing_trip: { Args: { p_listing_id: string }; Returns: undefined };
+      edit_listing_trip: {
+        Args: { p_depart_at: string; p_fare: number; p_listing_id: string; p_route_id: string };
+        Returns: undefined;
+      };
+      get_driver_trip_manifest: {
+        Args: { p_listing_id: string };
+        Returns: {
+          active_share_token: string | null;
+          booking_id: string;
+          booking_reference: string;
+          booking_status: string;
+          cash_paid: boolean;
+          location_recorded_at: string | null;
+          passenger_name: string;
+          passenger_phone: string | null;
+          payment_status: string | null;
+          passenger_profile_id: string;
+          payment_method: string;
+          seats: number;
+          share_expires_at: string | null;
+        }[];
+      };
       complete_listing_trip: {
         Args: { p_listing_id: string };
         Returns: undefined;
@@ -1139,6 +1162,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      start_listing_trip: { Args: { p_listing_id: string }; Returns: undefined };
       update_trip_location: {
         Args: { p_booking_id: string; p_latitude: number; p_longitude: number };
         Returns: Json;
