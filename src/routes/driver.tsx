@@ -12,7 +12,7 @@ import {
   Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import {
   isValidVehicleCapacity,
   validateDriverApplication,
@@ -40,7 +40,7 @@ type Vehicle = Tables<"vehicles">;
 type RouteRow = Tables<"routes">;
 type Listing = Tables<"listings">;
 type Booking = Tables<"bookings">;
-type DriverDocument = Tables<"driver_documents">;
+type DriverDocument = Tables<"driver_documents">;\ntype DriverManifestEntry = Database["public"]["Functions"]["get_driver_trip_manifest"]["Returns"][number];
 
 export function DriverPortal() {
   const [userId, setUserId] = useState("");
@@ -50,7 +50,7 @@ export function DriverPortal() {
   const [routes, setRoutes] = useState<RouteRow[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [passengerNames, setPassengerNames] = useState<Record<string, string>>({});
+  const [manifest, setManifest] = useState<DriverManifestEntry[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [documentType, setDocumentType] = useState("prdp");
   const [loading, setLoading] = useState(true);
@@ -174,9 +174,14 @@ export function DriverPortal() {
       if (bookingError) throw bookingError;
       const bookingRows = bookingData ?? [];
       setBookings(bookingRows);
-      // Passenger profile rows are intentionally not readable by drivers under current RLS.
-      // Keep the manifest privacy-safe until a narrowly scoped booking-manifest RPC is added.
-      setPassengerNames({});
+      const manifestResults = await Promise.all(
+        listingIds.map((listingId) =>
+          supabase.rpc("get_driver_trip_manifest", { p_listing_id: listingId }),
+        ),
+      );
+      const manifestError = manifestResults.find((result) => result.error)?.error;
+      if (manifestError) throw manifestError;
+      setManifest(manifestResults.flatMap((result) => result.data ?? []));
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't load the driver portal.");
     } finally {
@@ -401,6 +406,59 @@ export function DriverPortal() {
     }
   }
 
+  async function startTrip(listingId: string) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: rpcError } = await supabase.rpc("start_listing_trip", { p_listing_id: listingId });
+      if (rpcError) throw rpcError;
+      setMessage("Trip started. Live departure is now in progress.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't start this trip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function editTrip(listingId: string, routeId: string, departure: string, fare: number) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: rpcError } = await supabase.rpc("edit_listing_trip", {
+        p_listing_id: listingId,
+        p_route_id: routeId,
+        p_depart_at: new Date(departure).toISOString(),
+        p_fare: fare,
+      });
+      if (rpcError) throw rpcError;
+      setMessage("Trip details updated.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't edit this trip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function cancelTrip(listingId: string) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: rpcError } = await supabase.rpc("cancel_listing_trip", { p_listing_id: listingId });
+      if (rpcError) throw rpcError;
+      setMessage("Trip cancelled.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't cancel this trip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function completeTrip(listingId: string) {
     setSaving(true);
     setError("");
@@ -563,11 +621,14 @@ export function DriverPortal() {
             bookings={bookings}
             routes={routes}
             vehicles={vehicles}
-            passengerNames={passengerNames}
+            manifest={manifest}
             busy={saving}
             onRespond={(id, decision) => void respond(id, decision)}
             onCashReceived={(id) => void markCashReceived(id)}
+            onStart={(id) => void startTrip(id)}
             onComplete={(id) => void completeTrip(id)}
+            onEdit={(id, routeId, departure, fare) => void editTrip(id, routeId, departure, fare)}
+            onCancel={(id) => void cancelTrip(id)}
             onPublish={() => document.getElementById("driver-trip-publish")?.scrollIntoView({ behavior: "smooth", block: "center" })}
           />
           <section className="driver-panel">
