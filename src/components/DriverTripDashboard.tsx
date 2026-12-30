@@ -106,9 +106,11 @@ export function DriverTripDashboard({
       return a.depart_at.localeCompare(b.depart_at);
     })[0];
   const pending = bookings.filter((booking) => booking.status === "requested");
-  const confirmed = manifest.filter((row) => row.booking_status === "accepted");
-  const activeManifest = active ? manifest.filter((row) => row.booking_id && bookings.some((b) => b.id === row.booking_id && b.listing_id === active.id)) : [];
-  const activeConfirmed = activeManifest.filter((row) => row.booking_status === "accepted");
+  const confirmed = manifest.filter((row) =>
+    row.booking_status === "accepted" &&
+    (!active || bookings.some((booking) => booking.id === row.booking_id && booking.listing_id === active.id)),
+  );
+  const activeConfirmed = active ? confirmed : [];
   const activeVehicle = active ? vehicleById.get(active.vehicle_id) : undefined;
   const activeRoute = active ? routeById.get(active.route_id) : undefined;
   const filled = activeConfirmed.reduce((sum, booking) => sum + booking.seats, 0);
@@ -360,7 +362,7 @@ export function DriverTripDashboard({
           {tab === "trips" && (listings.length ? listings.map((listing) => {
             const route = routeById.get(listing.route_id);
             const vehicle = vehicleById.get(listing.vehicle_id);
-            const count = confirmed.filter((booking) => booking.booking_id && manifest.find((m) => m.booking_id === booking.booking_id)?.booking_status === "accepted" && bookings.some((b) => b.id === booking.booking_id && b.listing_id === listing.id)).reduce((sum, booking) => sum + booking.seats, 0);
+            const count = manifest.filter((row) => row.booking_status === "accepted" && bookings.some((booking) => booking.id === row.booking_id && booking.listing_id === listing.id)).reduce((sum, row) => sum + row.seats, 0);
             const max = vehicle?.seat_capacity ?? 0;
             const hasActiveRequests = bookings.some((booking) => booking.listing_id === listing.id && (booking.status === "requested" || booking.status === "accepted"));
             const canEdit = listing.status === "scheduled" && new Date(listing.depart_at).getTime() > Date.now();
