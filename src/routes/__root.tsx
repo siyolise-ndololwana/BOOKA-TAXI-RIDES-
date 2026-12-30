@@ -140,11 +140,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <div className="booka-app-frame">
+      {/* Keep the shared app navigation mounted around every nested route. */}
+      <div className="booka-app-frame">
         <AppNavigation />
         <div className="booka-app-content"><Outlet /></div>
-      </div> breaks all child routes. */}
-      <Outlet />
+      </div>
     </QueryClientProvider>
   );
 }
