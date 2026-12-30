@@ -572,6 +572,20 @@ export function DriverPortal() {
               {driver.verification_status === "verified" ? <CheckCircle2 /> : <Clock3 />}
             </span>
           </section>
+          <DriverTripDashboard
+            driver={driver}
+            associationName={associations.find((item) => item.id === driver.association_id)?.name ?? ""}
+            listings={listings}
+            bookings={bookings}
+            routes={routes}
+            vehicles={vehicles}
+            passengerNames={passengerNames}
+            busy={saving}
+            onRespond={(id, decision) => void respond(id, decision)}
+            onCashReceived={(id) => void markCashReceived(id)}
+            onComplete={(id) => void completeTrip(id)}
+            onPublish={() => document.getElementById("driver-trip-publish")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+          />
           <section className="driver-panel">
             <div className="driver-panel-heading">
               <ShieldCheck />
