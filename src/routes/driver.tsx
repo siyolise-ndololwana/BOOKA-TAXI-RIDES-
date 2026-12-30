@@ -186,14 +186,19 @@ export function DriverPortal() {
       if (bookingError) throw bookingError;
       const bookingRows = bookingData ?? [];
       setBookings(bookingRows);
-      const manifestResults = await Promise.all(
-        listingIds.map((listingId) =>
-          supabase.rpc("get_driver_trip_manifest", { p_listing_id: listingId }),
-        ),
-      );
-      const manifestError = manifestResults.find((result) => result.error)?.error;
-      if (manifestError) throw manifestError;
-      setManifest(manifestResults.flatMap((result) => result.data ?? []));
+      const manifestListingIds = [...new Set(bookingRows.map((booking) => booking.listing_id))];
+      if (!manifestListingIds.length) {
+        setManifest([]);
+      } else {
+        const manifestResults = await Promise.all(
+          manifestListingIds.map((listingId) =>
+            supabase.rpc("get_driver_trip_manifest", { p_listing_id: listingId }),
+          ),
+        );
+        const manifestError = manifestResults.find((result) => result.error)?.error;
+        if (manifestError) throw manifestError;
+        setManifest(manifestResults.flatMap((result) => result.data ?? []));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't load the driver portal.");
     } finally {
