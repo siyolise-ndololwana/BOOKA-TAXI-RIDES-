@@ -40,7 +40,8 @@ type Vehicle = Tables<"vehicles">;
 type RouteRow = Tables<"routes">;
 type Listing = Tables<"listings">;
 type Booking = Tables<"bookings">;
-type DriverDocument = Tables<"driver_documents">;\ntype DriverManifestEntry = Database["public"]["Functions"]["get_driver_trip_manifest"]["Returns"][number];
+type DriverDocument = Tables<"driver_documents">;
+type DriverManifestEntry = Database["public"]["Functions"]["get_driver_trip_manifest"]["Returns"][number];
 
 export function DriverPortal() {
   const [userId, setUserId] = useState("");
