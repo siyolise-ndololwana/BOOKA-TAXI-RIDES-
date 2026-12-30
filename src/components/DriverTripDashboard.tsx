@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
-import { CheckCircle2, Clock3, Copy, MapPin, Phone, Plus, Users } from "lucide-react";
+import { CheckCircle2, Clock3, Copy, LoaderCircle, Phone, Plus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -338,8 +338,8 @@ export function DriverTripDashboard({
                   <span className={booking.payment_method === "cash" ? "rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800" : "rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-800"}>{booking.payment_method === "cash" ? "Cash" : "Paystack"}</span>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" disabled={busy} onClick={() => respond(booking.id, "accepted")} aria-busy={responding === booking.id && busy} className="min-h-11 rounded-xl bg-emerald-600 px-3 text-sm font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50">{responding === booking.id && busy ? "Accepting…" : "Accept"}</button>
-                  <button type="button" disabled={busy} onClick={() => respond(booking.id, "rejected")} aria-busy={responding === booking.id && busy} className="min-h-11 rounded-xl border border-red-200 bg-white px-3 text-sm font-extrabold text-red-700 hover:bg-red-50 disabled:opacity-50">{responding === booking.id && busy ? "Declining…" : "Decline"}</button>
+                  <button type="button" disabled={busy} onClick={() => respond(booking.id, "accepted")} aria-busy={responding === booking.id && busy} className="min-h-11 rounded-xl bg-emerald-600 px-3 text-sm font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50">{responding === booking.id && busy ? <span className="inline-flex items-center gap-2"><LoaderCircle size={15} className="animate-spin" /> Accepting…</span> : "Accept"}</button>
+                  <button type="button" disabled={busy} onClick={() => respond(booking.id, "rejected")} aria-busy={responding === booking.id && busy} className="min-h-11 rounded-xl border border-red-200 bg-white px-3 text-sm font-extrabold text-red-700 hover:bg-red-50 disabled:opacity-50">{responding === booking.id && busy ? <span className="inline-flex items-center gap-2"><LoaderCircle size={15} className="animate-spin" /> Declining…</span> : "Decline"}</button>
                 </div>
               </article>
             );
