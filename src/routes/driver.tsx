@@ -110,7 +110,17 @@ export function DriverPortal() {
         .eq("is_approved", true)
         .order("town");
       if (associationError) throw associationError;
-      setAssociations(associationData ?? []);
+      let availableAssociations = associationData ?? [];
+      if (driverData && !availableAssociations.some((association) => association.id === driverData.association_id)) {
+        const { data: assignedAssociation, error: assignedAssociationError } = await supabase
+          .from("associations")
+          .select("*")
+          .eq("id", driverData.association_id)
+          .maybeSingle();
+        if (assignedAssociationError) throw assignedAssociationError;
+        if (assignedAssociation) availableAssociations = [...availableAssociations, assignedAssociation];
+      }
+      setAssociations(availableAssociations);
 
       if (!driverData) {
         setVehicles([]);
