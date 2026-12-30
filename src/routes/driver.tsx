@@ -19,6 +19,7 @@ import {
   validateTripInput,
 } from "@/lib/booka-validation";
 import { NotificationBell } from "@/components/NotificationBell";
+import { DriverTripDashboard } from "@/components/DriverTripDashboard";
 
 export const Route = createFileRoute("/driver")({
   head: () => ({
@@ -49,6 +50,7 @@ export function DriverPortal() {
   const [routes, setRoutes] = useState<RouteRow[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [passengerNames, setPassengerNames] = useState<Record<string, string>>({});
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [documentType, setDocumentType] = useState("prdp");
   const [loading, setLoading] = useState(true);
@@ -170,15 +172,21 @@ export function DriverPortal() {
         .in("status", ["requested", "accepted"])
         .order("created_at", { ascending: true });
       if (bookingError) throw bookingError;
-      setBookings(
-        (bookingData ?? []).filter(
-          (booking) =>
-            booking.status === "requested" ||
-            (booking.status === "accepted" &&
-              booking.payment_method === "cash" &&
-              !booking.cash_paid),
-        ),
-      );
+      const bookingRows = bookingData ?? [];
+      setBookings(bookingRows);
+      const passengerIds = [...new Set(bookingRows.map((booking) => booking.passenger_profile_id))];
+      if (passengerIds.length) {
+        const { data: passengerProfiles, error: passengerError } = await supabase
+          .from("profiles")
+          .select("id, display_name")
+          .in("id", passengerIds);
+        if (passengerError) throw passengerError;
+        setPassengerNames(
+          Object.fromEntries((passengerProfiles ?? []).map((profile) => [profile.id, profile.display_name])),
+        );
+      } else {
+        setPassengerNames({});
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't load the driver portal.");
     } finally {
@@ -789,7 +797,7 @@ export function DriverPortal() {
                     </p>
                   </div>
                 </div>
-                <form className="driver-form driver-form-grid" onSubmit={publishTrip}>
+                <form id="driver-trip-publish" className="driver-form driver-form-grid" onSubmit={publishTrip}>
                   <label>
                     Vehicle
                     <select
@@ -862,104 +870,7 @@ export function DriverPortal() {
                   </p>
                 )}
               </section>
-              <section className="driver-panel">
-                <div className="driver-panel-heading">
-                  <Clock3 />
-                  <div>
-                    <h2>Passenger requests & cash collection</h2>
-                    <p>
-                      Respond to new requests, then record cash only after you have actually
-                      received the fare.
-                    </p>
-                  </div>
-                </div>
-                <div className="driver-list">
-                  {bookings.map((booking) => (
-                    <article className="driver-list-item booking-item" key={booking.id}>
-                      <div>
-                        <strong>
-                          {booking.reference} · {booking.seats} seat(s)
-                        </strong>
-                        <span>
-                          {booking.status} · Respond by{" "}
-                          {new Date(booking.response_deadline).toLocaleString("en-ZA")}
-                        </span>
-                      </div>
-                      {booking.status === "requested" ? (
-                        <div className="driver-actions">
-                          <button
-                            className="driver-secondary active"
-                            onClick={() => respond(booking.id, "accepted")}
-                            disabled={saving}
-                          >
-                            Accept
-                          </button>
-                          <button
-                            className="driver-secondary danger"
-                            onClick={() => respond(booking.id, "rejected")}
-                            disabled={saving}
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          className="driver-secondary active"
-                          onClick={() => void markCashReceived(booking.id)}
-                          disabled={saving}
-                        >
-                          Mark cash received
-                        </button>
-                      )}
-                    </article>
-                  ))}
-                  {!bookings.length && (
-                    <p className="driver-empty">No pending passenger requests.</p>
-                  )}
-                </div>
-              </section>
-              <section className="driver-panel">
-                <div className="driver-panel-heading">
-                  <Truck />
-                  <div>
-                    <h2>Your departures</h2>
-                    <p>Review published trips and mark completed journeys.</p>
-                  </div>
-                </div>
-                <div className="driver-list">
-                  {listings.map((listing) => {
-                    const route = routeById.get(listing.route_id);
-                    const vehicle = vehicleById.get(listing.vehicle_id);
-                    return (
-                      <article className="driver-list-item" key={listing.id}>
-                        <div>
-                          <strong>
-                            {route ? `${route.pickup} → ${route.destination}` : "BOOKA route"}
-                          </strong>
-                          <span>
-                            {vehicle ? `${vehicle.make} ${vehicle.model}` : "Vehicle"} ·{" "}
-                            {new Date(listing.depart_at).toLocaleString("en-ZA")} · R
-                            {listing.fare.toFixed(2)}
-                          </span>
-                          <small>{listing.status}</small>
-                        </div>
-                        {listing.status === "scheduled" && (
-                          <button
-                            className="driver-secondary"
-                            onClick={() => completeTrip(listing.id)}
-                            disabled={saving}
-                          >
-                            Complete trip
-                          </button>
-                        )}
-                      </article>
-                    );
-                  })}
-                  {!listings.length && (
-                    <p className="driver-empty">You have not published any trips yet.</p>
-                  )}
-                </div>
-              </section>
+    
             </>
           )}
         </>
