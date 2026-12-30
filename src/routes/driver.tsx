@@ -150,6 +150,7 @@ export function DriverPortal() {
       if (!vehicleIds.length) {
         setListings([]);
         setBookings([]);
+        setManifest([]);
         return;
       }
       const { data: listingData, error: listingError } = await supabase
@@ -163,6 +164,7 @@ export function DriverPortal() {
       const listingIds = (listingData ?? []).map((listing) => listing.id);
       if (!listingIds.length) {
         setBookings([]);
+        setManifest([]);
         return;
       }
       const { data: bookingData, error: bookingError } = await supabase
