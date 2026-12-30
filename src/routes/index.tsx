@@ -566,11 +566,11 @@ export function Index() {
         <div className="popular-routes" aria-label="Popular routes">
           <span className="popular-routes-label">POPULAR ROUTES</span>
           <div className="popular-routes-list">
-            {[
+            {([
               ["Fort Beaufort", "Alice"],
               ["Fort Beaufort", "King William's Town"],
               ["Fort Beaufort", "East London"],
-            ].map(([pickup, destination]) => (
+            ] as const).map(([pickup, destination]) => (
               <button
                 key={destination}
                 type="button"
